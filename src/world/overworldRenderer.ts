@@ -1,6 +1,7 @@
 import { assetManager, drawSprite, type SpriteDir } from '@/art/assetManager';
 import { PALETTE } from '@/art/palette';
 import type { WeatherSystem } from '@/art/particles';
+import { getFacingTarget } from '@/state/gameStore';
 import type { MapDef } from './types';
 
 function hash(x: number, y: number): number {
@@ -345,15 +346,60 @@ export function renderOverworld(
         ctx.fill();
       }
     } else {
-      ctx.fillStyle = found ? 'rgba(200,154,66,0.3)' : `rgba(56, 189, 248, ${pulse})`;
-      ctx.beginPath();
-      ctx.arc(cx, cy + bob * 0.6, 6 + Math.sin(timeSec * 6) * 2, 0, Math.PI * 2);
-      ctx.fill();
-      if (!found) {
-        ctx.fillStyle = '#FFFFFF';
+      // Option C: Color-coded 4-point JRPG star sparkle
+      // Gold = permanent hidden bonus (secret_*), Cyan = side-quest pickup
+      if (found) continue;
+      {
+        const isSecret = it.id.startsWith('secret_');
+        const mainCol = isSecret ? '#F0CA72' : '#38BDF8';
+        const hiCol = isSecret ? '#FDE68A' : '#7DD3FC';
+        const glowRgba = isSecret ? 'rgba(240, 202, 114, 0.45)' : 'rgba(56, 189, 248, 0.45)';
+        const sy = cy + bob * 0.55;
+        const outerR = 10 + Math.sin(timeSec * 5.2 + it.x) * 2.1;
+        const innerR = outerR * 0.26;
+
+        // Soft radial halo
+        const hg = ctx.createRadialGradient(cx, sy, 1, cx, sy, outerR * 1.45);
+        hg.addColorStop(0, glowRgba);
+        hg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = hg;
         ctx.beginPath();
-        ctx.arc(cx, cy + bob * 0.6, 2.5, 0, Math.PI * 2);
+        ctx.arc(cx, sy, outerR * 1.45, 0, Math.PI * 2);
         ctx.fill();
+
+        const draw4Star = (x0: number, y0: number, rOut: number, rIn: number, fill: string, rot = 0) => {
+          ctx.save();
+          ctx.translate(x0, y0);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const ang = (k * Math.PI) / 4;
+            const rad = k % 2 === 0 ? rOut : rIn;
+            const vx = Math.cos(ang) * rad;
+            const vy = Math.sin(ang) * rad;
+            if (k === 0) ctx.moveTo(vx, vy);
+            else ctx.lineTo(vx, vy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.restore();
+        };
+
+        // Main 4-point concave diamond star + bright white core
+        draw4Star(cx, sy, outerR, innerR, mainCol, Math.sin(timeSec * 1.6 + it.x) * 0.08);
+        draw4Star(cx, sy, outerR * 0.58, innerR * 0.55, '#FFFFFF', 0);
+
+        // Two tiny orbiting twinkling micro-stars
+        for (let m = 0; m < 2; m++) {
+          const ang = timeSec * (m === 0 ? 1.8 : -1.4) + m * Math.PI + it.x;
+          const dist = outerR * 0.92;
+          const twinkle = Math.max(0.2, Math.sin(timeSec * 7 + m * 2.5 + it.y) * 0.5 + 0.5);
+          ctx.save();
+          ctx.globalAlpha = twinkle;
+          draw4Star(cx + Math.cos(ang) * dist, sy + Math.sin(ang) * dist * 0.72, 3.8, 1.0, hiCol, 0);
+          ctx.restore();
+        }
       }
     }
   }
@@ -536,5 +582,57 @@ export function renderOverworld(
   ctx.restore();
 
   if (map.isRainy) weather.drawRain(ctx);
+
+  // Layer 4: Unified Facing Interaction Cue (floating prompt above NPC or interactable directly ahead)
+  const facingTarget = getFacingTarget(map, player.x, player.y, player.facing ?? 'S', flags);
+  if (facingTarget && (facingTarget.kind === 'npc' || facingTarget.kind === 'interactable')) {
+    const tx = ox + facingTarget.x * tileSize;
+    const ty = oy + facingTarget.y * tileSize;
+    const bLen = Math.max(6, Math.round(tileSize * 0.2));
+    const pad = 3;
+
+    // Subtle golden corner brackets on the targeted tile
+    ctx.save();
+    ctx.strokeStyle = 'rgba(240, 202, 114, 0.88)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    // Top-left
+    ctx.moveTo(tx + pad, ty + pad + bLen); ctx.lineTo(tx + pad, ty + pad); ctx.lineTo(tx + pad + bLen, ty + pad);
+    // Top-right
+    ctx.moveTo(tx + tileSize - pad - bLen, ty + pad); ctx.lineTo(tx + tileSize - pad, ty + pad); ctx.lineTo(tx + tileSize - pad, ty + pad + bLen);
+    // Bottom-left
+    ctx.moveTo(tx + pad, ty + tileSize - pad - bLen); ctx.lineTo(tx + pad, ty + tileSize - pad); ctx.lineTo(tx + pad + bLen, ty + tileSize - pad);
+    // Bottom-right
+    ctx.moveTo(tx + tileSize - pad - bLen, ty + tileSize - pad); ctx.lineTo(tx + tileSize - pad, ty + tileSize - pad); ctx.lineTo(tx + tileSize - pad, ty + tileSize - pad - bLen);
+    ctx.stroke();
+
+    const isCompact = width < 520;
+    const actionLabel = facingTarget.kind === 'npc' ? 'Beszél' : 'Vizsgál';
+    const promptText = isCompact ? `A · ${actionLabel}` : `␣ Space · ${actionLabel}`;
+    ctx.font = '700 11px "Noto Sans", sans-serif';
+    const tw = ctx.measureText(promptText).width;
+    const pillW = tw + 16;
+    const pillH = 22;
+    const pillBob = Math.sin(timeSec * 5) * 1.6;
+    const rawPillX = tx + tileSize * 0.5 - pillW * 0.5;
+    const pillX = Math.max(6, Math.min(width - pillW - 6, rawPillX));
+    const headOffset = facingTarget.kind === 'npc' ? tileSize * 0.62 : tileSize * 0.36;
+    const pillY = Math.max(8, ty - headOffset + pillBob);
+
+    ctx.fillStyle = 'rgba(34, 19, 13, 0.94)';
+    ctx.strokeStyle = PALETTE.brassBright;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, 99);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#FDE68A';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(promptText, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+    ctx.restore();
+  }
+
   return { tileSize, ox, oy };
 }

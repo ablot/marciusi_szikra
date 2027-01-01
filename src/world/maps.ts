@@ -168,6 +168,7 @@ export const MAPS: Record<string, MapDef> = {
         labelHu: 'Régi vers',
         x: 5,
         y: 4,
+        visible: (f) => !f.secret_pilvax_manifesto,
         alreadyFound: (f) => Boolean(f.secret_pilvax_manifesto),
         onInspect: (f) => ({
           setFlag: 'secret_pilvax_manifesto',

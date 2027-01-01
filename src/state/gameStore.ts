@@ -6,7 +6,7 @@ import { ENCOUNTERS } from '@/combat/data/encounters';
 import type { BattleState } from '@/combat/types';
 import { MAPS } from '@/world/maps';
 import type { SpriteDir } from '@/art/assetManager';
-import type { DialogueOutcome, MapId, PartyStatBonuses } from '@/world/types';
+import type { DialogueOutcome, InteractableDef, MapDef, MapId, NpcDef, PartyStatBonuses, WarpDef } from '@/world/types';
 import { getLatestSave, loadFromSlot, saveToSlot, type SaveSlotData } from './saveManager';
 
 export type GameMode = 'title' | 'explore' | 'combat';
@@ -161,6 +161,39 @@ function mergeBonuses(cur: PartyStatBonuses, add?: Partial<PartyStatBonuses>): P
     spd: cur.spd + (add.spd ?? 0),
     startCp: cur.startCp + (add.startCp ?? 0),
   };
+}
+
+export type FacingTarget =
+  | { kind: 'npc'; npc: NpcDef; x: number; y: number }
+  | { kind: 'interactable'; inter: InteractableDef; x: number; y: number }
+  | { kind: 'warp'; warp: WarpDef; x: number; y: number }
+  | null;
+
+const FACING_DELTA: Record<SpriteDir, { dx: number; dy: number }> = {
+  N: { dx: 0, dy: -1 },
+  S: { dx: 0, dy: 1 },
+  W: { dx: -1, dy: 0 },
+  E: { dx: 1, dy: 0 },
+};
+
+/** Returns the NPC, interactable, or warp directly in front of (x, y) along `facing`. */
+export function getFacingTarget(
+  map: MapDef,
+  x: number,
+  y: number,
+  facing: SpriteDir,
+  flags: Record<string, boolean>
+): FacingTarget {
+  const { dx, dy } = FACING_DELTA[facing] ?? FACING_DELTA.S;
+  const fx = x + dx;
+  const fy = y + dy;
+  const npc = map.npcs.find((n) => (!n.visible || n.visible(flags)) && n.x === fx && n.y === fy);
+  if (npc) return { kind: 'npc', npc, x: fx, y: fy };
+  const inter = map.interactables.find((i) => (!i.visible || i.visible(flags)) && i.x === fx && i.y === fy);
+  if (inter) return { kind: 'interactable', inter, x: fx, y: fy };
+  const warp = map.warps.find((w) => w.x === fx && w.y === fy);
+  if (warp) return { kind: 'warp', warp, x: fx, y: fy };
+  return null;
 }
 
 /** BFS shortest path on overworld map */
@@ -390,15 +423,13 @@ export const gameStore = {
     const npc = map.npcs.find((n) => (!n.visible || n.visible(state.flags)) && n.x === nx && n.y === ny);
     if (npc) {
       setState({ playerFacing: facing });
-      this.interactNpc(npc.id);
-      return true;
+      return false;
     }
 
     const inter = map.interactables.find((i) => i.x === nx && i.y === ny && (!i.visible || i.visible(state.flags)));
     if (inter) {
       setState({ playerFacing: facing });
-      this.inspectInteractable(inter.id);
-      return true;
+      return false;
     }
 
     sfx.move();
@@ -438,29 +469,23 @@ export const gameStore = {
   interactNearest(): void {
     if (state.mode !== 'explore' || state.activeDialogue) return;
     const map = MAPS[state.mapId];
-    const npc = map.npcs.find(
-      (n) => (!n.visible || n.visible(state.flags)) && Math.abs(n.x - state.playerX) + Math.abs(n.y - state.playerY) <= 1
-    );
-    if (npc) {
-      this.interactNpc(npc.id);
+    if (!map) return;
+    const target = getFacingTarget(map, state.playerX, state.playerY, state.playerFacing, state.flags);
+    if (!target) return;
+    if (target.kind === 'npc') {
+      this.interactNpc(target.npc.id);
       return;
     }
-    const inter = map.interactables.find(
-      (i) =>
-        (!i.visible || i.visible(state.flags)) &&
-        Math.abs(i.x - state.playerX) + Math.abs(i.y - state.playerY) <= 1
-    );
-    if (inter) {
-      this.inspectInteractable(inter.id);
+    if (target.kind === 'interactable') {
+      this.inspectInteractable(target.inter.id);
       return;
     }
-    const warp = map.warps.find((w) => Math.abs(w.x - state.playerX) + Math.abs(w.y - state.playerY) <= 1);
-    if (warp) {
-      if (warp.requiresFlag && !state.flags[warp.requiresFlag]) {
-        showToast(warp.requiresFlagToastHu ?? 'Ez az út még zárva van!');
+    if (target.kind === 'warp') {
+      if (target.warp.requiresFlag && !state.flags[target.warp.requiresFlag]) {
+        showToast(target.warp.requiresFlagToastHu ?? 'Ez az út még zárva van!');
         return;
       }
-      this.warpTo(warp.targetMap, warp.targetX, warp.targetY);
+      this.warpTo(target.warp.targetMap, target.warp.targetX, target.warp.targetY);
     }
   },
 

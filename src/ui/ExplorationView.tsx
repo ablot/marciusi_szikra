@@ -10,12 +10,14 @@ import { EpilogueModal } from './EpilogueModal';
 
 interface ExplorationViewProps {
   onOpenNaplo: () => void;
+  onOpenTaska: () => void;
   onOpenTerkep: () => void;
   anyModalOpen?: boolean;
 }
 
 export const ExplorationView: React.FC<ExplorationViewProps> = ({
   onOpenNaplo,
+  onOpenTaska,
   onOpenTerkep,
   anyModalOpen = false,
 }) => {
@@ -65,6 +67,7 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
       else if (k === 'arrowleft' || k === 'a') { clearWalk(); gameStore.movePlayer(-1, 0); }
       else if (k === 'arrowright' || k === 'd') { clearWalk(); gameStore.movePlayer(1, 0); }
       else if (k === 'j') { onOpenNaplo(); }
+      else if (k === 'i') { onOpenTaska(); }
       else if (k === 'm') { onOpenTerkep(); }
       else if (k === 'enter' || k === ' ' || k === 'z') {
         e.preventDefault();
@@ -74,7 +77,7 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [snap.activeDialogue, isOverlayOpen, anyModalOpen, onOpenNaplo, onOpenTerkep]);
+  }, [snap.activeDialogue, isOverlayOpen, anyModalOpen, onOpenNaplo, onOpenTaska, onOpenTerkep]);
 
   // Canvas animation loop (mounts once; pauses while tab hidden or modal open)
   useEffect(() => {
@@ -260,6 +263,9 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
               );
             })()}
             <div className="action-row-small">
+              <button type="button" className="action-small-btn" onClick={onOpenTaska}>
+                🎒 Táska
+              </button>
               <button type="button" className="action-small-btn" onClick={onOpenNaplo}>
                 📜 Napló
               </button>

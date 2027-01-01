@@ -66,7 +66,7 @@ export const SzotarModal: React.FC = () => {
 
   return (
     <div
-      className="sheet-backdrop"
+      className="sheet-backdrop sheet-backdrop--lang"
       onClick={() => closeOverlay()}
       role="dialog"
       aria-modal="true"
@@ -154,6 +154,9 @@ export const SzotarModal: React.FC = () => {
                 onChange={(e) => updateSettings({ autoSpeakOnLookup: e.target.checked })}
               />
               <span>🔊 Automatikus kiejtés</span>
+              {speech.voiceName && (
+                <span style={{ fontWeight: 400, color: '#70422D' }}>({speech.voiceName})</span>
+              )}
             </label>
           </div>
 

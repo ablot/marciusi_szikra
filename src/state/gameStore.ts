@@ -50,6 +50,10 @@ const emptyBonuses = (): PartyStatBonuses => ({
   startCp: 0,
 });
 
+const emptyInventory = (): Record<string, number> => ({ kave: 0, kotszer: 0, gyufa: 0 });
+
+const PRACTICE_INVENTORY: Record<string, number> = { kave: 3, kotszer: 2, gyufa: 2 };
+
 const initialState: GameSnapshot = {
   mode: 'title',
   mapId: 'pilvax',
@@ -61,7 +65,7 @@ const initialState: GameSnapshot = {
   lastMoveAt: 0,
   visitedMaps: ['pilvax'],
   flags: {},
-  inventory: { kave: 3, kotszer: 2, gyufa: 2 },
+  inventory: emptyInventory(),
   discoveredSecrets: [],
   partyBonuses: emptyBonuses(),
   activeDialogue: null,
@@ -255,9 +259,10 @@ export const gameStore = {
       playerY: map.spawn.y,
       prevPlayerX: map.spawn.x,
       prevPlayerY: map.spawn.y,
+      playerFacing: 'S',
       visitedMaps: ['pilvax'],
       flags: {},
-      inventory: { kave: 3, kotszer: 2, gyufa: 2 },
+      inventory: emptyInventory(),
       discoveredSecrets: [],
       partyBonuses: emptyBonuses(),
       activeDialogue: null,
@@ -316,7 +321,7 @@ export const gameStore = {
     const partyIds = state.flags.recruited_roza
       ? ['petofi', 'julia', 'jokai', 'vasvari', 'roza']
       : ['petofi', 'julia', 'jokai', 'vasvari'];
-    const invSnapshot = { ...state.inventory };
+    const invSnapshot = opts?.practice ? { ...PRACTICE_INVENTORY } : { ...state.inventory };
     setState({
       mode: 'combat',
       battle: createBattleState(

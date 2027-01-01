@@ -1,5 +1,41 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+type TtsRule = {
+  pattern: RegExp;
+  replace: (match: string) => string;
+};
+
+// Non-native letters like `x` cause hu-HU TTS voices (e.g. macOS Tünde / Google magyar)
+// to code-switch into English G2P. Rewriting to Hungarian `ksz` (/ks/) keeps display text unchanged.
+const TTS_PRONUNCIATION_RULES: TtsRule[] = [
+  {
+    pattern: /(?<![A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüű])(pilvax)/gi,
+    replace: (match) => {
+      if (match === match.toUpperCase()) return 'PILVAKSZ';
+      if (match[0] === match[0].toUpperCase()) return 'Pilvaksz';
+      return 'pilvaksz';
+    },
+  },
+];
+
+export function normalizeHungarianForTts(text: string): string {
+  return TTS_PRONUNCIATION_RULES.reduce((acc, rule) => acc.replace(rule.pattern, rule.replace), text);
+}
+
+function pickHungarianVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  const norm = (lang: string) => lang.toLowerCase().replace(/_/g, '-');
+  const isHuHu = (v: SpeechSynthesisVoice) => norm(v.lang) === 'hu-hu';
+  const isHu = (v: SpeechSynthesisVoice) => norm(v.lang).startsWith('hu');
+
+  return (
+    voices.find((v) => v.localService && isHuHu(v)) ??
+    voices.find((v) => v.localService && isHu(v)) ??
+    voices.find(isHuHu) ??
+    voices.find(isHu) ??
+    null
+  );
+}
+
 export function useHungarianSpeech() {
   const [huVoice, setHuVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [hasSpeechApi, setHasSpeechApi] = useState(false);
@@ -14,18 +50,7 @@ export function useHungarianSpeech() {
     const pickVoice = () => {
       const voices = window.speechSynthesis.getVoices();
       if (voices.length > 0) setVoicesLoaded(true);
-
-      const norm = (lang: string) => lang.toLowerCase().replace(/_/g, '-');
-      const isHuHu = (v: SpeechSynthesisVoice) => norm(v.lang) === 'hu-hu';
-      const isHu = (v: SpeechSynthesisVoice) => norm(v.lang).startsWith('hu');
-
-      const match =
-        voices.find((v) => v.localService && isHuHu(v)) ??
-        voices.find((v) => v.localService && isHu(v)) ??
-        voices.find(isHuHu) ??
-        voices.find(isHu) ??
-        null;
-      setHuVoice(match);
+      setHuVoice(pickHungarianVoice(voices));
     };
 
     pickVoice();
@@ -65,10 +90,11 @@ export function useHungarianSpeech() {
 
       const startSpeak = () => {
         if (synth.paused) synth.resume();
-        const utter = new SpeechSynthesisUtterance(text);
-        if (huVoice) {
-          utter.voice = huVoice;
-          utter.lang = huVoice.lang.replace(/_/g, '-') || 'hu-HU';
+        const activeVoice = huVoice ?? pickHungarianVoice(synth.getVoices());
+        const utter = new SpeechSynthesisUtterance(normalizeHungarianForTts(text));
+        if (activeVoice) {
+          utter.voice = activeVoice;
+          utter.lang = activeVoice.lang.replace(/_/g, '-') || 'hu-HU';
         } else {
           utter.lang = 'hu-HU';
         }
@@ -94,6 +120,7 @@ export function useHungarianSpeech() {
 
   return {
     hasHuVoice: hasSpeechApi && (Boolean(huVoice) || !voicesLoaded),
+    voiceName: huVoice?.name ?? null,
     isSpeaking,
     speak,
     stop,

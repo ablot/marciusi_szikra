@@ -127,15 +127,24 @@ export const MAPS: Record<string, MapDef> = {
         x: 11,
         y: 4,
         markerColor: 'cyan',
-        hasMarker: (f) => !f.sq_spy_started,
-        dialogue: () => ({
-          setFlag: 'sq_spy_started',
-          toastHu: 'Új küldetés: A pilvaxi üzenet',
-          lines: [
-            { sentenceId: 'dlg.ch1.npc_pilvax_patron', speaker: 'Vendég', portraitId: 'citizen', emotion: 'alarmed' },
-            { sentenceId: 'exp.pilvax.spy_quest_start', speaker: 'Vendég', portraitId: 'citizen', emotion: 'determined' },
-          ],
-        }),
+        hasMarker: (f) => Boolean(f.won_egyetem_tutorial && !f.sq_spy_started),
+        dialogue: (f) => {
+          if (!f.won_egyetem_tutorial) {
+            return {
+              lines: [
+                { sentenceId: 'dlg.ch1.npc_pilvax_patron', speaker: 'Vendég', portraitId: 'citizen', emotion: 'alarmed' },
+              ],
+            };
+          }
+          return {
+            setFlag: 'sq_spy_started',
+            toastHu: f.sq_spy_started ? undefined : 'Új küldetés: A pilvaxi üzenet',
+            lines: [
+              { sentenceId: 'dlg.ch1.npc_pilvax_patron', speaker: 'Vendég', portraitId: 'citizen', emotion: 'alarmed' },
+              { sentenceId: 'exp.pilvax.spy_quest_start', speaker: 'Vendég', portraitId: 'citizen', emotion: 'determined' },
+            ],
+          };
+        },
       },
       {
         id: 'reader_pilvax',

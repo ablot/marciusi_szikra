@@ -8,6 +8,7 @@ import { MegGrammarSheet } from './ui/MegGrammarSheet';
 import { NaploModal } from './ui/NaploModal';
 import { SaveLoadModal } from './ui/SaveLoadModal';
 import { SzotarModal } from './ui/SzotarModal';
+import { TaskaModal } from './ui/TaskaModal';
 import { TerkepModal } from './ui/TerkepModal';
 import { TitleScreen } from './ui/TitleScreen';
 import { TopHudBar } from './ui/TopHudBar';
@@ -29,6 +30,7 @@ const GameShell: React.FC = () => {
   const snap = useGameStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [naploOpen, setNaploOpen] = useState(false);
+  const [taskaOpen, setTaskaOpen] = useState(false);
   const [terkepOpen, setTerkepOpen] = useState(false);
 
   return (
@@ -37,6 +39,7 @@ const GameShell: React.FC = () => {
         <TopHudBar
           onOpenSaveMenu={() => setMenuOpen(true)}
           onOpenNaplo={() => setNaploOpen(true)}
+          onOpenTaska={() => setTaskaOpen(true)}
           onOpenTerkep={() => setTerkepOpen(true)}
         />
       )}
@@ -45,8 +48,9 @@ const GameShell: React.FC = () => {
       {snap.mode === 'explore' && (
         <ExplorationView
           onOpenNaplo={() => setNaploOpen(true)}
+          onOpenTaska={() => setTaskaOpen(true)}
           onOpenTerkep={() => setTerkepOpen(true)}
-          anyModalOpen={menuOpen || naploOpen || terkepOpen}
+          anyModalOpen={menuOpen || naploOpen || taskaOpen || terkepOpen}
         />
       )}
       {snap.mode === 'combat' && <CombatView />}
@@ -75,6 +79,7 @@ const GameShell: React.FC = () => {
       )}
 
       <TerkepModal open={terkepOpen} onClose={() => setTerkepOpen(false)} />
+      <TaskaModal open={taskaOpen} onClose={() => setTaskaOpen(false)} />
       <NaploModal open={naploOpen} onClose={() => setNaploOpen(false)} />
       <SaveLoadModal open={menuOpen} onClose={() => setMenuOpen(false)} />
       <LanguageOverlayRoot />

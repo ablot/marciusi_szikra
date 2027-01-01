@@ -13,8 +13,6 @@ export const NaploModal: React.FC<NaploModalProps> = ({ open, onClose }) => {
   if (!open) return null;
 
   const doneQuests = SIDE_QUESTS.filter((q) => q.isDone(snap.flags)).length;
-  const b = snap.partyBonuses;
-  const hasAnyBonus = b.maxHp || b.maxEp || b.atk || b.ats || b.spd || b.startCp;
 
   return (
     <div className="sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Napló">
@@ -32,42 +30,35 @@ export const NaploModal: React.FC<NaploModalProps> = ({ open, onClose }) => {
         </div>
 
         <div className="sheet-body">
-          {/* Permanent Party Bonuses */}
-          <div
-            style={{
-              padding: '9px 11px',
-              borderRadius: 9,
-              background: '#EFE5CD',
-              border: '1.5px solid #C89A42',
-            }}
-          >
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#5C4838', textTransform: 'uppercase' }}>
-              Aktív csapatbónuszok
-            </div>
-            {hasAnyBonus ? (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6, fontSize: '0.78rem', fontWeight: 700 }}>
-                {b.maxHp > 0 && <span className="morph-chip morph-chip--derivational">+{b.maxHp} max HP</span>}
-                {b.maxEp > 0 && <span className="morph-chip morph-chip--plural">+{b.maxEp} max EP</span>}
-                {b.atk > 0 && <span className="morph-chip morph-chip--case">+{b.atk} ATK</span>}
-                {b.ats > 0 && <span className="morph-chip morph-chip--coverb">+{b.ats} ATS</span>}
-                {b.spd > 0 && <span className="morph-chip morph-chip--stem">+{b.spd} SPD</span>}
-                {b.startCp > 0 && <span className="morph-chip morph-chip--coverb">+{b.startCp} kezdő CP</span>}
-              </div>
-            ) : (
-              <div style={{ fontSize: '0.78rem', color: '#5C4838', marginTop: 3 }}>
-                Fedezz fel rejtett ládákat és teljesíts küldetéseket bónuszokért!
-              </div>
-            )}
-          </div>
-
           {/* Side Quests */}
           <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#5C4838', textTransform: 'uppercase' }}>
             Mellékküldetések ({doneQuests}/{SIDE_QUESTS.length})
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {SIDE_QUESTS.map((q) => {
+            {[
+              ...SIDE_QUESTS.filter((q) => q.isDone(snap.flags) || q.isActive(snap.flags)),
+              ...SIDE_QUESTS.filter((q) => !q.isDone(snap.flags) && !q.isActive(snap.flags)),
+            ].map((q) => {
               const done = q.isDone(snap.flags);
               const active = q.isActive(snap.flags);
+              if (!done && !active) {
+                return (
+                  <div
+                    key={q.id}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 9,
+                      background: '#ECE5D6',
+                      border: '1px solid #D6C5A1',
+                    }}
+                  >
+                    <strong style={{ fontSize: '0.88rem', color: '#5C4838' }}>○ ???</strong>
+                    <div style={{ fontSize: '0.72rem', color: '#7A6754', marginTop: 2 }}>
+                      Felfedezetlen mellékküldetés — beszélj az emberekkel a városban!
+                    </div>
+                  </div>
+                );
+              }
               const col = CEFR_COLORS[q.cefr];
               return (
                 <div
@@ -75,13 +66,13 @@ export const NaploModal: React.FC<NaploModalProps> = ({ open, onClose }) => {
                   style={{
                     padding: '8px 10px',
                     borderRadius: 9,
-                    background: done ? '#ECFDF5' : active ? '#FFFDF8' : '#F3EDE0',
-                    border: `1.5px solid ${done ? '#436F4D' : active ? '#C89A42' : '#D6C5A1'}`,
+                    background: done ? '#ECFDF5' : '#FFFDF8',
+                    border: `1.5px solid ${done ? '#436F4D' : '#C89A42'}`,
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <strong style={{ fontSize: '0.88rem' }}>{done ? '✓ ' : active ? '◆ ' : '○ '}{q.titleHu}</strong>
+                      <strong style={{ fontSize: '0.88rem' }}>{done ? '✓ ' : '◆ '}{q.titleHu}</strong>
                       <span
                         style={{
                           fontSize: '0.6rem',

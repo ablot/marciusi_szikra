@@ -16,7 +16,7 @@ export const SIDE_QUESTS: SideQuestDef[] = [
     cefr: 'A1',
     locationHintHu: 'Júlia (Pilvax) → Belváros & Egyetem tér diákjai',
     rewardHu: '+2 Gyógyszer, +10 max HP',
-    isActive: (f) => Boolean(f.sq_kokarda_started),
+    isActive: (f) => Boolean(f.sq_kokarda_started || f.sq_kokarda_student1 || f.sq_kokarda_student2 || f.sq_kokarda_student3),
     isDone: (f) => Boolean(f.sq_kokarda_student1 && f.sq_kokarda_student2 && f.sq_kokarda_student3),
     progress: (f) =>
       `${Number(Boolean(f.sq_kokarda_student1)) + Number(Boolean(f.sq_kokarda_student2)) + Number(Boolean(f.sq_kokarda_student3))}/3`,
@@ -49,7 +49,7 @@ export const SIDE_QUESTS: SideQuestDef[] = [
     cefr: 'B1',
     locationHintHu: 'Irinyi János (Belváros) → Egyetem labor & Duna-part',
     rewardHu: '+3 Irinyi-gyufa, +20 max EP',
-    isActive: (f) => Boolean(f.sq_irinyi_started),
+    isActive: (f) => Boolean(f.sq_irinyi_started || f.got_tube || f.got_sulfur),
     isDone: (f) => Boolean(f.sq_irinyi_done),
     progress: (f) => `${Number(Boolean(f.got_tube)) + Number(Boolean(f.got_sulfur))}/2`,
   },

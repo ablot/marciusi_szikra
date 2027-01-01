@@ -25,7 +25,7 @@ export const MegGrammarSheet: React.FC = () => {
 
   return (
     <div
-      className="sheet-backdrop"
+      className="sheet-backdrop sheet-backdrop--lang"
       onClick={() => closeOverlay()}
       role="dialog"
       aria-modal="true"

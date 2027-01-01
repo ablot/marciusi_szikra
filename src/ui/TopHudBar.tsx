@@ -7,10 +7,16 @@ import { MAPS } from '@/world/maps';
 interface TopHudBarProps {
   onOpenSaveMenu: () => void;
   onOpenNaplo: () => void;
+  onOpenTaska: () => void;
   onOpenTerkep: () => void;
 }
 
-export const TopHudBar: React.FC<TopHudBarProps> = ({ onOpenSaveMenu, onOpenNaplo, onOpenTerkep }) => {
+export const TopHudBar: React.FC<TopHudBarProps> = ({
+  onOpenSaveMenu,
+  onOpenNaplo,
+  onOpenTaska,
+  onOpenTerkep,
+}) => {
   const snap = useGameStore();
   const { openSzotar, dueFlashcardCount, learner, updateSettings } = useLanguage();
   const map = MAPS[snap.mapId];
@@ -99,6 +105,15 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({ onOpenSaveMenu, onOpenNapl
             ))}
           </div>
         </div>
+        <button
+          type="button"
+          className="hud-pill-btn"
+          title="Táska (I)"
+          aria-label="Táska"
+          onClick={onOpenTaska}
+        >
+          🎒
+        </button>
         <button
           type="button"
           className="hud-pill-btn"

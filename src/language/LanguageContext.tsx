@@ -55,6 +55,7 @@ export interface LanguageContextValue {
   importProgressJson: (raw: string) => { ok: boolean; error?: string };
   speech: {
     hasHuVoice: boolean;
+    voiceName: string | null;
     isSpeaking: boolean;
     speak: (text: string, rate?: number) => void;
     stop: () => void;

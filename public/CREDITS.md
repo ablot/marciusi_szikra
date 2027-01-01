@@ -15,7 +15,7 @@ Ez a játék nyílt licencű textúrákat, karakterlapokat és saját generált 
 
 ## 3. Portrék és csatahátterek
 - Az 1848-as történelmi portrék (Petőfi Sándor, Szendrey Júlia, Jókai Mór, Vasvári Pál, Irinyi József, Irinyi János, Landerer Lajos, Táncsics Mihály, Laborfalvi Róza, Ignaz Lederer, Hauptmann von Krenn) és a 3 csata-panoráma korabeli közkincsű litográfiák és dagerrotípiák (Barabás Miklós, Orlai Petrics Soma, Szerelmey Miklós, Johann Baptist Clarot) ihletésével készültek.
-- **Laborfalvi Róza portréja (`roza_neutral.webp`)**: Barabás Miklós 1848-as közkincsű litográfiája nyomán (Wikimedia Commons: `File:LaborfalviRoza.jpg`, Public Domain), színezve és kokárdával ellátva.
+- **Laborfalvi Róza portréi (`roza_neutral.webp`, `roza_determined.webp`)**: Barabás Miklós 1848-as közkincsű litográfiája (Wikimedia Commons: `File:LaborfalviRoza.jpg`, Public Domain) nyomán készült festett portrék.
 - **Pest–Buda várostérkép (`pest_buda_1848.webp`)**: *Plan von Ofen und Pest* (Verlag von Gustav Emich, 1850 — Wikimedia Commons: `File:Pest_and_Buda_1850.jpg`, Public Domain), észak-fölé forgatva és szépia pergamenre hangolva.
 
 ## 4. Betűtípusok (SIL Open Font License 1.1)

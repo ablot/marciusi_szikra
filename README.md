@@ -35,5 +35,6 @@ npm run build      # Typecheck + production PWA build into dist/
 
 ## Attribution & Licenses
 
+- Original code, scripts, and Hungarian pedagogical corpus are released under the **MIT License** — see [`LICENSE`](LICENSE) for full details and third-party asset license boundaries (including **CC-BY-SA 3.0 / GPL 3.0** for modified LPC spritesheets).
 - Detailed texture, spritesheet, portrait, and archival map credits are in [`public/CREDITS.md`](public/CREDITS.md).
 - Universal LPC Spritesheet author attributions are in [`public/assets/licenses/LPC_CREDITS.csv`](public/assets/licenses/LPC_CREDITS.csv).

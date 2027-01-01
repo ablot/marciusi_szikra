@@ -1,5 +1,4 @@
-import type { ThemeId } from './themes';
-import { playThemeStep, THEMES } from './themes';
+import { AUDIO_TRACKS, type ThemeId } from './themes';
 
 class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -8,32 +7,33 @@ class AudioEngine {
   private sfxGain: GainNode | null = null;
   private muted = false;
   private currentTheme: ThemeId | null = null;
-  private stepIdx = 0;
-  private timerId: number | null = null;
   private unlocked = false;
   private listenersAttached = false;
+  private buffers = new Map<ThemeId, AudioBuffer>();
+  private loading = new Map<ThemeId, Promise<AudioBuffer | null>>();
+  private activeSource: AudioBufferSourceNode | null = null;
+  private activeGain: GainNode | null = null;
+  private activeThemePlaying: ThemeId | null = null;
 
   constructor() {
-    this.attachBrowserListeners();
+    this.attachGlobalListeners();
   }
 
-  private attachBrowserListeners(): void {
+  private attachGlobalListeners(): void {
     if (this.listenersAttached || typeof window === 'undefined' || typeof document === 'undefined') {
       return;
     }
     this.listenersAttached = true;
 
-    const gestureEvents: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart'];
+    const gestureEvents = ['pointerdown', 'keydown', 'touchstart'] as const;
     const onFirstGesture = () => {
       this.unlock();
-      if (this.unlocked) {
-        for (const ev of gestureEvents) {
-          window.removeEventListener(ev, onFirstGesture);
-        }
+      for (const evt of gestureEvents) {
+        window.removeEventListener(evt, onFirstGesture);
       }
     };
-    for (const ev of gestureEvents) {
-      window.addEventListener(ev, onFirstGesture, { passive: true });
+    for (const evt of gestureEvents) {
+      window.addEventListener(evt, onFirstGesture, { passive: true });
     }
 
     document.addEventListener('visibilitychange', () => {
@@ -49,9 +49,13 @@ class AudioEngine {
   }
 
   unlock(): void {
+    this.attachGlobalListeners();
     if (this.unlocked && this.ctx) {
-      if (this.ctx.state === 'suspended') {
+      if (this.ctx.state === 'suspended' && !this.muted && (typeof document === 'undefined' || !document.hidden)) {
         this.ctx.resume().catch(() => {});
+      }
+      if (this.currentTheme && this.activeThemePlaying !== this.currentTheme) {
+        void this.playThemeBuffer(this.currentTheme);
       }
       return;
     }
@@ -59,17 +63,14 @@ class AudioEngine {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
       const comp = this.ctx.createDynamicsCompressor();
       this.masterGain = this.ctx.createGain();
       this.bgmGain = this.ctx.createGain();
       this.sfxGain = this.ctx.createGain();
 
-      this.bgmGain.gain.value = 0.24;
-      this.sfxGain.gain.value = 0.38;
-      this.masterGain.gain.value = this.muted ? 0 : 0.9;
+      this.bgmGain.gain.value = 0.55;
+      this.sfxGain.gain.value = 0.42;
+      this.masterGain.gain.value = this.muted ? 0 : 0.92;
 
       this.bgmGain.connect(comp);
       this.sfxGain.connect(comp);
@@ -77,8 +78,12 @@ class AudioEngine {
       this.masterGain.connect(this.ctx.destination);
       this.unlocked = true;
 
-      if (this.currentTheme && this.timerId === null) {
-        this.startLoop();
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+
+      if (this.currentTheme) {
+        void this.playThemeBuffer(this.currentTheme);
       }
     } catch {
       // Ignore audio errors on restricted devices
@@ -88,7 +93,7 @@ class AudioEngine {
   setMuted(mute: boolean): void {
     this.muted = mute;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(mute ? 0 : 0.9, this.ctx.currentTime, 0.04);
+      this.masterGain.gain.setTargetAtTime(mute ? 0 : 0.92, this.ctx.currentTime, 0.04);
     }
   }
 
@@ -99,32 +104,85 @@ class AudioEngine {
   setTheme(id: ThemeId): void {
     if (this.currentTheme === id) return;
     this.currentTheme = id;
-    this.stepIdx = 0;
-    this.stopLoop();
     if (this.unlocked) {
-      this.startLoop();
+      void this.playThemeBuffer(id);
     }
   }
 
-  private startLoop(): void {
-    this.stopLoop();
-    if (!this.currentTheme || !this.ctx) return;
-    const theme = THEMES[this.currentTheme];
-    const stepMs = Math.round((60 / theme.bpm) * 1000 * 0.5); // 8th-note steps
-    this.timerId = window.setInterval(() => {
-      if (!this.ctx || !this.bgmGain || this.muted || this.ctx.state !== 'running') return;
-      const t = this.currentTheme ? THEMES[this.currentTheme] : null;
-      if (!t) return;
-      playThemeStep(this.ctx, this.bgmGain, t, this.stepIdx);
-      this.stepIdx = (this.stepIdx + 1) % t.lead.length;
-    }, stepMs);
+  private async loadBuffer(id: ThemeId): Promise<AudioBuffer | null> {
+    const cached = this.buffers.get(id);
+    if (cached) return cached;
+    const inflight = this.loading.get(id);
+    if (inflight) return inflight;
+
+    const ctx = this.ctx;
+    if (!ctx) return null;
+    const track = AUDIO_TRACKS[id];
+    const p = fetch(track.url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((ab) => ctx.decodeAudioData(ab))
+      .then((buf) => {
+        this.buffers.set(id, buf);
+        this.loading.delete(id);
+        return buf;
+      })
+      .catch(() => {
+        this.loading.delete(id);
+        return null;
+      });
+    this.loading.set(id, p);
+    return p;
   }
 
-  private stopLoop(): void {
-    if (this.timerId !== null) {
-      window.clearInterval(this.timerId);
-      this.timerId = null;
+  private async playThemeBuffer(id: ThemeId): Promise<void> {
+    const ctx = this.ctx;
+    const bgmGain = this.bgmGain;
+    if (!ctx || !bgmGain) return;
+
+    const buf = await this.loadBuffer(id);
+    if (!buf || this.currentTheme !== id || !this.ctx || !this.bgmGain) return;
+
+    const now = this.ctx.currentTime;
+    // Fade out previous track smoothly
+    if (this.activeGain && this.activeSource) {
+      const oldGain = this.activeGain;
+      const oldSrc = this.activeSource;
+      try {
+        oldGain.gain.cancelScheduledValues(now);
+        oldGain.gain.setValueAtTime(Math.max(0.0001, oldGain.gain.value), now);
+        oldGain.gain.linearRampToValueAtTime(0.0001, now + 0.45);
+        oldSrc.stop(now + 0.5);
+      } catch {
+        // Ignore already-stopped nodes
+      }
+      this.activeGain = null;
+      this.activeSource = null;
     }
+
+    const track = AUDIO_TRACKS[id];
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+
+    // Trim MP3 encoder delay padding symmetrically for gapless loop transition
+    const pad = Math.max(0, Math.min(0.035, (buf.duration - track.loopSec) * 0.5));
+    src.loopStart = pad;
+    src.loopEnd = Math.min(buf.duration, pad + track.loopSec);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(track.gain, now + 0.35);
+
+    src.connect(g);
+    g.connect(this.bgmGain);
+    src.start(now, pad);
+
+    this.activeSource = src;
+    this.activeGain = g;
+    this.activeThemePlaying = id;
   }
 
   playSfx(fn: (ctx: AudioContext, dest: AudioNode) => void): void {

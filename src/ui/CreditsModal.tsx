@@ -51,6 +51,15 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ open, onClose }) => 
           </section>
 
           <section>
+            <h3 style={{ margin: '8px 0 4px', fontSize: '0.92rem', color: '#8B1E2E' }}>Zene (Közkincs + GeneralUser GS)</h3>
+            <p style={{ margin: 0 }}>
+              1848-as magyar dallamok (<em>Kossuth Lajos azt üzente</em>, <em>Rákóczi-induló</em>,{' '}
+              <em>A csitári hegyek alatt</em>, verbunkos) saját hangszerelései, a{' '}
+              <strong>GeneralUser GS</strong> SoundFonttal (<strong>S. Christian Collins</strong>) renderelve.
+            </p>
+          </section>
+
+          <section>
             <h3 style={{ margin: '8px 0 4px', fontSize: '0.92rem', color: '#8B1E2E' }}>Betűtípusok (SIL OFL 1.1)</h3>
             <p style={{ margin: 0 }}>EB Garamond, Noto Sans és JetBrains Mono (magyar ékezetekkel).</p>
           </section>

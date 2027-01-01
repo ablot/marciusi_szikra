@@ -51,10 +51,10 @@ export const MAPS: Record<string, MapDef> = {
     spawn: { x: 6, y: 7 },
     npcs: [
       {
-        id: 'petofi_pilvax',
-        nameHu: 'Petőfi Sándor',
-        portraitId: 'petofi',
-        color: '#CD2A3E',
+        id: 'jokai_pilvax',
+        nameHu: 'Jókai Mór',
+        portraitId: 'jokai',
+        color: '#2F7282',
         x: 6,
         y: 2,
         markerColor: 'gold',
@@ -853,10 +853,10 @@ export const MAPS: Record<string, MapDef> = {
     spawn: { x: 7, y: 2 },
     npcs: [
       {
-        id: 'petofi_museum',
-        nameHu: 'Petőfi Sándor',
-        portraitId: 'petofi',
-        color: '#CD2A3E',
+        id: 'irinyi_museum',
+        nameHu: 'Irinyi József',
+        portraitId: 'irinyi',
+        color: '#6D28D9',
         x: 7,
         y: 4,
         markerColor: 'gold',
@@ -1287,7 +1287,7 @@ export const MAPS: Record<string, MapDef> = {
 };
 
 export function getCurrentObjective(flags: Record<string, boolean>): string {
-  if (!flags.ch1_intro_done) return 'Beszélj Petőfivel a Pilvaxban!';
+  if (!flags.ch1_intro_done) return 'Beszélj Jókaival a Pilvaxban!';
   if (!flags.won_egyetem_tutorial) return 'Menj az Egyetem térre (Belváros → dél)!';
   if (!flags.landerer_done) return 'Menj a Landerer-nyomdába (Belváros → kelet)!';
   if (!flags.won_nyomda_krenn) return 'Szállj szembe Krenn kapitánnyal!';

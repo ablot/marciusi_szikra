@@ -236,7 +236,7 @@ export const gameStore = {
       epilogueModalOpen: false,
     });
     autoSave();
-    this.interactNpc('petofi_pilvax');
+    this.interactNpc('jokai_pilvax');
   },
 
   continueGame(): void {

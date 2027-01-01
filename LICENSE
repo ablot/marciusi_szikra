@@ -40,6 +40,12 @@ their respective licenses as listed below (see also `public/CREDITS.md`):
 - **Historical Map (`public/assets/maps/pest_buda_1848.webp`):**
   Adapted from Gustav Emich's 1850 *Plan von Ofen und Pest* (Wikimedia Commons,
   **Public Domain**).
+- **Music (`public/assets/audio/*.mp3`):**
+  Original multi-track arrangements of public-domain 1848 Hungarian traditional
+  melodies (*Kossuth Lajos azt üzente*, *Rákóczi-induló*, *A csitári hegyek alatt*,
+  *verbunkos*), rendered offline using **GeneralUser GS** SoundFont by
+  **S. Christian Collins** (free for music creation and distribution of rendered
+  audio; the SoundFont bank itself is not redistributed in this repository).
 - **Bundled Fonts (`@fontsource/eb-garamond`, `@fontsource/noto-sans`,
   `@fontsource/jetbrains-mono`):**
   **SIL Open Font License 1.1**.

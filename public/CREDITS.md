@@ -18,5 +18,9 @@ Ez a játék nyílt licencű textúrákat, karakterlapokat és saját generált 
 - **Laborfalvi Róza portréi (`roza_neutral.webp`, `roza_determined.webp`)**: Barabás Miklós 1848-as közkincsű litográfiája (Wikimedia Commons: `File:LaborfalviRoza.jpg`, Public Domain) nyomán készült festett portrék.
 - **Pest–Buda várostérkép (`pest_buda_1848.webp`)**: *Plan von Ofen und Pest* (Verlag von Gustav Emich, 1850 — Wikimedia Commons: `File:Pest_and_Buda_1850.jpg`, Public Domain), észak-fölé forgatva és szépia pergamenre hangolva.
 
-## 4. Betűtípusok (SIL Open Font License 1.1)
+## 4. Zene / Music (Public Domain melodies + GeneralUser GS)
+- Az 5 zenei tétel (*Kossuth Lajos azt üzente*, *Rákóczi-induló*, *A csitári hegyek alatt*, verbunkos / *friss csárdás* ihletésű feldolgozások) közkincsű magyar népi és 1848-as dallamok saját többszólamú hangszerelései.
+- Hangszerek: **GeneralUser GS** SoundFont — szerző: **S. Christian Collins** (szabadon felhasználható zenei és szoftverprojektekben renderelt hanganyaghoz; `.sf2` nincs újraelosztva).
+
+## 5. Betűtípusok (SIL Open Font License 1.1)
 - **EB Garamond**, **Noto Sans**, **JetBrains Mono** (`@fontsource`, `latin-ext` magyar ékezetkészlettel).

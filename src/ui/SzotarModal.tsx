@@ -1,0 +1,377 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '@/language/LanguageContext';
+import { getDueFlashcards } from '@/language/learnerStorage';
+import { CEFR_COLORS, POS_LABELS } from '@/language/types';
+import type { LearnerVisualMode, MasteryLevel } from '@/language/types';
+
+const MASTERY_LABELS: Record<MasteryLevel, string> = {
+  new: 'új',
+  learning: 'tanulás',
+  familiar: 'ismerős',
+  mastered: 'elsajátított',
+};
+
+export const SzotarModal: React.FC = () => {
+  const {
+    overlay,
+    closeOverlay,
+    learner,
+    gradeFlashcard,
+    updateSettings,
+    exportProgressJson,
+    importProgressJson,
+    openMegSheet,
+    getSentence,
+    speech,
+  } = useLanguage();
+
+  const [tab, setTab] = useState<'saved' | 'looked-up' | 'all' | 'flashcards'>('saved');
+  const [search, setSearch] = useState('');
+  const [flipped, setFlipped] = useState(false);
+  const [backupText, setBackupText] = useState('');
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (overlay.kind === 'szotar') {
+      setTab(overlay.initialTab);
+      setFlipped(false);
+    }
+  }, [overlay]);
+
+  const entries = useMemo(() => Object.values(learner.entries), [learner.entries]);
+  const dueCards = useMemo(() => getDueFlashcards(learner, Date.now(), 5), [learner]);
+
+  if (overlay.kind !== 'szotar') return null;
+
+  const filtered = entries
+    .filter((e) => {
+      if (tab === 'saved' && !e.saved) return false;
+      if (tab === 'looked-up' && e.lookupCount === 0) return false;
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        return (
+          e.lemma.includes(q) ||
+          e.primaryGloss.toLowerCase().includes(q) ||
+          e.surfaceFormsSeen.some((f) => f.toLowerCase().includes(q))
+        );
+      }
+      return true;
+    })
+    .sort((a, b) => b.lastSeenAt - a.lastSeenAt);
+
+  const currentCard = dueCards[0];
+  const cardExample = currentCard?.exampleSentenceIds[0]
+    ? getSentence(currentCard.exampleSentenceIds[0])
+    : undefined;
+
+  return (
+    <div
+      className="sheet-backdrop"
+      onClick={() => closeOverlay()}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Szótár"
+    >
+      <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-header">
+          <div>
+            <span className="sheet-title">📖 Szótár</span>
+            <div style={{ fontSize: '0.68rem', color: '#D6C5A1' }}>
+              {entries.length} szó · {entries.filter((e) => e.saved).length} mentve · {dueCards.length} esedékes
+            </div>
+          </div>
+          <button type="button" className="hud-pill-btn" onClick={() => closeOverlay()}>
+            ✕
+          </button>
+        </div>
+
+        <div className="tab-bar">
+          {([
+            ['saved', 'Mentett'],
+            ['looked-up', 'Keresett'],
+            ['all', 'Összes'],
+            ['flashcards', `Kártyák (${dueCards.length})`],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`tab-btn ${tab === id ? 'tab-btn--active' : ''}`}
+              onClick={() => {
+                setTab(id);
+                setFlipped(false);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="sheet-body">
+          {/* Difficulty / Visual Mode & Auto-Speak Bar */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#5C4838' }}>Aláhúzás:</span>
+              <div style={{ display: 'flex', gap: 4 }}>
+                {([
+                  ['guided', 'Kezdő'],
+                  ['subtle', 'Haladó'],
+                  ['immersive', 'Tiszta'],
+                ] as Array<[LearnerVisualMode, string]>).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    style={{
+                      padding: '4px 9px',
+                      borderRadius: 6,
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      background: learner.settings.visualMode === mode ? '#2A1810' : '#EAE0C8',
+                      color: learner.settings.visualMode === mode ? '#F0CA72' : '#231710',
+                      border: '1px solid #C89A42',
+                    }}
+                    onClick={() => updateSettings({ visualMode: mode })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: '#5C4838',
+                cursor: 'pointer',
+                alignSelf: 'flex-start',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={learner.settings.autoSpeakOnLookup}
+                onChange={(e) => updateSettings({ autoSpeakOnLookup: e.target.checked })}
+              />
+              <span>🔊 Automatikus kiejtés</span>
+            </label>
+          </div>
+
+          {tab === 'flashcards' ? (
+            currentCard ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="flashcard" onClick={() => setFlipped((f) => !f)}>
+                  <div className="flashcard-word">{currentCard.lemma}</div>
+                  <div style={{ fontSize: '0.74rem', color: '#5C4838' }}>
+                    {POS_LABELS[currentCard.pos].hu} · {currentCard.cefr}
+                    {currentCard.surfaceFormsSeen.length > 1 && (
+                      <> · Előfordult: {currentCard.surfaceFormsSeen.join(', ')}</>
+                    )}
+                  </div>
+                  {speech.hasHuVoice && (
+                    <button
+                      type="button"
+                      className="hud-pill-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        speech.speak(currentCard.lemma, 0.85);
+                      }}
+                    >
+                      🔊 Kiejtés
+                    </button>
+                  )}
+
+                  {flipped ? (
+                    <div style={{ marginTop: 8, paddingTop: 10, borderTop: '1px solid #D6C5A1', width: '100%' }}>
+                      <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#A92622' }}>
+                        {currentCard.primaryGloss}
+                      </div>
+                      {cardExample && (
+                        <div style={{ marginTop: 8, fontSize: '0.82rem', color: '#231710' }}>
+                          <em>„{cardExample.text}”</em>
+                          <div style={{ fontSize: '0.74rem', color: '#5C4838' }}>{cardExample.naturalTranslation}</div>
+                          <button
+                            type="button"
+                            className="hu-meg-btn"
+                            style={{ minHeight: 30, fontSize: '0.74rem', marginTop: 6, padding: '0 10px' }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const targetLemma = currentCard.lemma.toLowerCase().trim();
+                              const matchIdx = cardExample.tokens.findIndex(
+                                (t) =>
+                                  !t.isPunctuation &&
+                                  (t.lemma ?? t.surface).toLowerCase().trim() === targetLemma
+                              );
+                              openMegSheet(cardExample, matchIdx >= 0 ? matchIdx : 0);
+                            }}
+                          >
+                            Még
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: '0.76rem', color: '#70422D', marginTop: 6 }}>
+                      Koppints a kártyára a fordításért
+                    </div>
+                  )}
+                </div>
+
+                {flipped && (
+                  <div className="grade-row">
+                    <button
+                      type="button"
+                      className="grade-btn grade-btn--again"
+                      onClick={() => {
+                        gradeFlashcard(currentCard.lemma, 'again');
+                        setFlipped(false);
+                      }}
+                    >
+                      Újra (6 óra)
+                    </button>
+                    <button
+                      type="button"
+                      className="grade-btn grade-btn--hard"
+                      onClick={() => {
+                        gradeFlashcard(currentCard.lemma, 'hard');
+                        setFlipped(false);
+                      }}
+                    >
+                      Nehéz
+                    </button>
+                    <button
+                      type="button"
+                      className="grade-btn grade-btn--good"
+                      onClick={() => {
+                        gradeFlashcard(currentCard.lemma, 'good');
+                        setFlipped(false);
+                      }}
+                    >
+                      Tudom ✓
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div style={{ textAlign: 'center', padding: '28px 12px', color: '#5C4838' }}>
+                <strong>Minden kártya kész!</strong>
+                <div style={{ fontSize: '0.82rem', marginTop: 4 }}>
+                  Tartsd nyomva a szavakat a játékban, és koppints a <strong>Mentés</strong> gombra!
+                </div>
+              </div>
+            )
+          ) : (
+            <>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Keresés (magyar vagy angol)..."
+                style={{
+                  width: '100%',
+                  padding: '8px 10px',
+                  borderRadius: 8,
+                  border: '1.5px solid #C89A42',
+                  background: '#FFFDF8',
+                  fontSize: '0.86rem',
+                }}
+              />
+              {filtered.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: 20, color: '#5C4838', fontSize: '0.84rem' }}>
+                  Még nincs itt szó. Tartsd nyomva bármelyik magyar szót a játékban!
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {filtered.slice(0, 60).map((e) => {
+                    const col = CEFR_COLORS[e.cefr];
+                    return (
+                      <div
+                        key={e.lemma}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          padding: '7px 10px',
+                          borderRadius: 8,
+                          background: '#FFFDF8',
+                          border: '1px solid #D6C5A1',
+                        }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <strong>{e.saved ? '★ ' : ''}{e.lemma}</strong>
+                            <span
+                              style={{
+                                fontSize: '0.62rem',
+                                fontWeight: 700,
+                                padding: '0 4px',
+                                borderRadius: 4,
+                                background: col.bg,
+                                color: col.fg,
+                                border: `1px solid ${col.border}`,
+                              }}
+                            >
+                              {e.cefr}
+                            </span>
+                            <span style={{ fontSize: '0.68rem', color: '#5C4838' }}>
+                              {POS_LABELS[e.pos].hu}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '0.8rem', color: '#A92622' }}>{e.primaryGloss}</div>
+                        </div>
+                        <div style={{ fontSize: '0.66rem', color: '#5C4838', textAlign: 'right', flexShrink: 0 }}>
+                          <div>{MASTERY_LABELS[e.mastery]}</div>
+                          <div>{e.encounterCount}× / 🔍{e.lookupCount}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Export / Import Backup */}
+          <details style={{ marginTop: 6, fontSize: '0.76rem', color: '#5C4838' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Mentés exportálása / importálása (Pixel 6 ↔ Mac)</summary>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className="hu-save-btn"
+                  onClick={() => {
+                    const j = exportProgressJson();
+                    setBackupText(j);
+                    navigator.clipboard?.writeText(j).catch(() => {});
+                    setBackupMsg('Másolva!');
+                  }}
+                >
+                  JSON másolása
+                </button>
+                <button
+                  type="button"
+                  className="hu-save-btn"
+                  onClick={() => {
+                    const res = importProgressJson(backupText);
+                    setBackupMsg(res.ok ? 'Importálva!' : res.error ?? 'Hiba');
+                  }}
+                >
+                  JSON betöltése
+                </button>
+              </div>
+              <textarea
+                rows={3}
+                value={backupText}
+                onChange={(e) => setBackupText(e.target.value)}
+                placeholder="Illeszd be az exportált Szótár JSON-t..."
+                style={{ width: '100%', fontSize: '0.7rem', fontFamily: 'var(--font-mono)', borderRadius: 6, border: '1px solid #C89A42', padding: 4 }}
+              />
+              {backupMsg && <div style={{ color: '#436F4D', fontWeight: 700 }}>{backupMsg}</div>}
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  );
+};

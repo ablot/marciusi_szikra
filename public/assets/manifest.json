@@ -1,0 +1,1035 @@
+{
+  "version": 1,
+  "overworldAtlases": {
+    "terrain": {
+      "url": "./assets/overworld/atlas_terrain_cc0.webp",
+      "width": 512,
+      "height": 512,
+      "pixelated": false,
+      "tiles": {
+        "cobble_wet_0": {
+          "x": 1,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "cobble_wet_1": {
+          "x": 51,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "cobble_wet_2": {
+          "x": 101,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "cobble_wet_3": {
+          "x": 151,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "cobble_alley_0": {
+          "x": 1,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "cobble_alley_1": {
+          "x": 51,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "cobble_alley_2": {
+          "x": 101,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "cobble_alley_3": {
+          "x": 151,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "flagstone_egy_0": {
+          "x": 1,
+          "y": 101,
+          "w": 48,
+          "h": 48
+        },
+        "flagstone_egy_1": {
+          "x": 51,
+          "y": 101,
+          "w": 48,
+          "h": 48
+        },
+        "flagstone_egy_2": {
+          "x": 101,
+          "y": 101,
+          "w": 48,
+          "h": 48
+        },
+        "flagstone_egy_3": {
+          "x": 151,
+          "y": 101,
+          "w": 48,
+          "h": 48
+        },
+        "flagstone_buda_0": {
+          "x": 1,
+          "y": 151,
+          "w": 48,
+          "h": 48
+        },
+        "flagstone_buda_1": {
+          "x": 51,
+          "y": 151,
+          "w": 48,
+          "h": 48
+        },
+        "flagstone_buda_2": {
+          "x": 101,
+          "y": 151,
+          "w": 48,
+          "h": 48
+        },
+        "flagstone_buda_3": {
+          "x": 151,
+          "y": 151,
+          "w": 48,
+          "h": 48
+        },
+        "wood_mahogany_0": {
+          "x": 1,
+          "y": 201,
+          "w": 48,
+          "h": 48
+        },
+        "wood_mahogany_1": {
+          "x": 51,
+          "y": 201,
+          "w": 48,
+          "h": 48
+        },
+        "wood_mahogany_2": {
+          "x": 101,
+          "y": 201,
+          "w": 48,
+          "h": 48
+        },
+        "wood_mahogany_3": {
+          "x": 151,
+          "y": 201,
+          "w": 48,
+          "h": 48
+        },
+        "wood_theater_0": {
+          "x": 1,
+          "y": 251,
+          "w": 48,
+          "h": 48
+        },
+        "wood_theater_1": {
+          "x": 51,
+          "y": 251,
+          "w": 48,
+          "h": 48
+        },
+        "wood_theater_2": {
+          "x": 101,
+          "y": 251,
+          "w": 48,
+          "h": 48
+        },
+        "wood_theater_3": {
+          "x": 151,
+          "y": 251,
+          "w": 48,
+          "h": 48
+        },
+        "bridge_oak_0": {
+          "x": 1,
+          "y": 301,
+          "w": 48,
+          "h": 48
+        },
+        "bridge_oak_1": {
+          "x": 51,
+          "y": 301,
+          "w": 48,
+          "h": 48
+        },
+        "bridge_oak_2": {
+          "x": 101,
+          "y": 301,
+          "w": 48,
+          "h": 48
+        },
+        "bridge_oak_3": {
+          "x": 151,
+          "y": 301,
+          "w": 48,
+          "h": 48
+        },
+        "carpet_crimson_0": {
+          "x": 1,
+          "y": 351,
+          "w": 48,
+          "h": 48
+        },
+        "carpet_crimson_1": {
+          "x": 51,
+          "y": 351,
+          "w": 48,
+          "h": 48
+        },
+        "carpet_crimson_2": {
+          "x": 101,
+          "y": 351,
+          "w": 48,
+          "h": 48
+        },
+        "carpet_crimson_3": {
+          "x": 151,
+          "y": 351,
+          "w": 48,
+          "h": 48
+        }
+      }
+    },
+    "architecture": {
+      "url": "./assets/overworld/atlas_architecture.webp",
+      "width": 512,
+      "height": 512,
+      "pixelated": false,
+      "tiles": {
+        "wall_pilvax_0": {
+          "x": 1,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "wall_pilvax_1": {
+          "x": 51,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "wall_pest_ochre_0": {
+          "x": 101,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "wall_pest_ochre_1": {
+          "x": 151,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "wall_pest_cream_0": {
+          "x": 201,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "wall_pest_cream_1": {
+          "x": 251,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "wall_museum_col": {
+          "x": 301,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "wall_nyomda_brick_0": {
+          "x": 351,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "wall_nyomda_brick_1": {
+          "x": 1,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "wall_buda_0": {
+          "x": 51,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "wall_buda_bars": {
+          "x": 101,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "wall_theater": {
+          "x": 151,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        }
+      }
+    },
+    "props": {
+      "url": "./assets/overworld/atlas_props.webp",
+      "width": 512,
+      "height": 512,
+      "pixelated": false,
+      "tiles": {
+        "cafe_table": {
+          "x": 1,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "market_red": {
+          "x": 51,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "market_green": {
+          "x": 101,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "iron_bench": {
+          "x": 151,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "crates": {
+          "x": 201,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "tree": {
+          "x": 251,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "gas_lamp": {
+          "x": 301,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "brazier": {
+          "x": 351,
+          "y": 1,
+          "w": 48,
+          "h": 48
+        },
+        "theater_seat": {
+          "x": 1,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "chest_closed": {
+          "x": 51,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "chest_open": {
+          "x": 101,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "notice_board": {
+          "x": 151,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "brass_key": {
+          "x": 201,
+          "y": 51,
+          "w": 48,
+          "h": 48
+        },
+        "stanhope_press": {
+          "x": 2,
+          "y": 152,
+          "w": 96,
+          "h": 96
+        }
+      }
+    }
+  },
+  "battleBackdrops": {
+    "pest_plaza": "./assets/battle/backdrops/pest_plaza.webp",
+    "danube_hajohid": "./assets/battle/backdrops/danube_hajohid.webp",
+    "buda_castle": "./assets/battle/backdrops/buda_castle.webp"
+  },
+  "battleTerrain": {
+    "cobble": "./assets/battle/terrain/cobble.webp",
+    "flagstone": "./assets/battle/terrain/flagstone.webp",
+    "planks": "./assets/battle/terrain/planks.webp",
+    "mud": "./assets/battle/terrain/mud.webp"
+  },
+  "overworldSprites": {
+    "petofi": {
+      "key": "petofi",
+      "url": "./assets/sprites/overworld/petofi.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "julia": {
+      "key": "julia",
+      "url": "./assets/sprites/overworld/julia.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "jokai": {
+      "key": "jokai",
+      "url": "./assets/sprites/overworld/jokai.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "vasvari": {
+      "key": "vasvari",
+      "url": "./assets/sprites/overworld/vasvari.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "krenn": {
+      "key": "krenn",
+      "url": "./assets/sprites/overworld/krenn.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "lederer": {
+      "key": "lederer",
+      "url": "./assets/sprites/overworld/lederer.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "spicli": {
+      "key": "spicli",
+      "url": "./assets/sprites/overworld/spicli.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "censor": {
+      "key": "censor",
+      "url": "./assets/sprites/overworld/censor.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "grenadier": {
+      "key": "grenadier",
+      "url": "./assets/sprites/overworld/grenadier.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "officer": {
+      "key": "officer",
+      "url": "./assets/sprites/overworld/grenadier.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "irinyi": {
+      "key": "irinyi",
+      "url": "./assets/sprites/overworld/irinyi.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    },
+    "landerer": {
+      "key": "landerer",
+      "url": "./assets/sprites/overworld/landerer.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    },
+    "tancsics": {
+      "key": "tancsics",
+      "url": "./assets/sprites/overworld/tancsics.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    },
+    "roza": {
+      "key": "roza",
+      "url": "./assets/sprites/overworld/roza.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        },
+        "cast": {
+          "startRow": 4,
+          "frames": 7,
+          "directional": true
+        },
+        "attack": {
+          "startRow": 8,
+          "frames": 6,
+          "directional": true
+        },
+        "hurt": {
+          "startRow": 12,
+          "frames": 6,
+          "directional": false
+        }
+      }
+    },
+    "waiter": {
+      "key": "waiter",
+      "url": "./assets/sprites/overworld/waiter.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    },
+    "student": {
+      "key": "student",
+      "url": "./assets/sprites/overworld/student.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    },
+    "citizen": {
+      "key": "citizen",
+      "url": "./assets/sprites/overworld/citizen.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    },
+    "boatman": {
+      "key": "boatman",
+      "url": "./assets/sprites/overworld/boatman.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    },
+    "hungarian_guard": {
+      "key": "hungarian_guard",
+      "url": "./assets/sprites/overworld/hungarian_guard.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    },
+    "apprentice": {
+      "key": "apprentice",
+      "url": "./assets/sprites/overworld/apprentice.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    },
+    "irinyi_janos": {
+      "key": "irinyi_janos",
+      "url": "./assets/sprites/overworld/irinyi_janos.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    },
+    "kofa": {
+      "key": "kofa",
+      "url": "./assets/sprites/overworld/kofa.webp",
+      "format": "lpc",
+      "frameW": 64,
+      "frameH": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.9,
+      "pixelated": true,
+      "rows": {
+        "walk": {
+          "startRow": 0,
+          "frames": 9,
+          "directional": true
+        }
+      }
+    }
+  },
+  "battleSprites": {},
+  "portraits": {
+    "petofi": {
+      "neutral": "./assets/portraits/petofi_neutral.webp",
+      "determined": "./assets/portraits/petofi_determined.webp",
+      "happy": "./assets/portraits/petofi_happy.webp",
+      "alarmed": "./assets/portraits/petofi_alarmed.webp",
+      "hurt": "./assets/portraits/petofi_hurt.webp",
+      "angry": "./assets/portraits/petofi_angry.webp",
+      "sad": "./assets/portraits/petofi_sad.webp",
+      "confident": "./assets/portraits/petofi_confident.webp"
+    },
+    "julia": {
+      "neutral": "./assets/portraits/julia_neutral.webp",
+      "determined": "./assets/portraits/julia_determined.webp",
+      "happy": "./assets/portraits/julia_happy.webp",
+      "alarmed": "./assets/portraits/julia_alarmed.webp",
+      "hurt": "./assets/portraits/julia_hurt.webp",
+      "angry": "./assets/portraits/julia_angry.webp",
+      "sad": "./assets/portraits/julia_sad.webp",
+      "confident": "./assets/portraits/julia_confident.webp"
+    },
+    "jokai": {
+      "neutral": "./assets/portraits/jokai_neutral.webp",
+      "determined": "./assets/portraits/jokai_determined.webp",
+      "happy": "./assets/portraits/jokai_happy.webp",
+      "alarmed": "./assets/portraits/jokai_alarmed.webp",
+      "hurt": "./assets/portraits/jokai_hurt.webp",
+      "angry": "./assets/portraits/jokai_angry.webp",
+      "sad": "./assets/portraits/jokai_sad.webp",
+      "confident": "./assets/portraits/jokai_confident.webp"
+    },
+    "vasvari": {
+      "neutral": "./assets/portraits/vasvari_neutral.webp",
+      "determined": "./assets/portraits/vasvari_determined.webp",
+      "happy": "./assets/portraits/vasvari_happy.webp",
+      "alarmed": "./assets/portraits/vasvari_alarmed.webp",
+      "hurt": "./assets/portraits/vasvari_hurt.webp",
+      "angry": "./assets/portraits/vasvari_angry.webp",
+      "sad": "./assets/portraits/vasvari_sad.webp",
+      "confident": "./assets/portraits/vasvari_confident.webp"
+    },
+    "lederer": {
+      "neutral": "./assets/portraits/lederer_neutral.webp",
+      "determined": "./assets/portraits/lederer_determined.webp",
+      "sad": "./assets/portraits/lederer_sad.webp",
+      "alarmed": "./assets/portraits/lederer_alarmed.webp"
+    },
+    "krenn": {
+      "neutral": "./assets/portraits/krenn_neutral.webp",
+      "determined": "./assets/portraits/krenn_determined.webp",
+      "sad": "./assets/portraits/krenn_sad.webp",
+      "happy": "./assets/portraits/krenn_happy.webp"
+    },
+    "roza": {
+      "neutral": "./assets/portraits/roza_neutral.webp",
+      "determined": "./assets/portraits/roza_determined.webp"
+    },
+    "waiter": {
+      "neutral": "./assets/portraits/waiter_neutral.webp"
+    },
+    "kofa": {
+      "neutral": "./assets/portraits/kofa_neutral.webp"
+    },
+    "student": {
+      "neutral": "./assets/portraits/student_neutral.webp"
+    },
+    "apprentice": {
+      "neutral": "./assets/portraits/apprentice_neutral.webp"
+    },
+    "censor": {
+      "neutral": "./assets/portraits/censor_neutral.webp"
+    },
+    "spicli": {
+      "neutral": "./assets/portraits/spicli_neutral.webp"
+    },
+    "officer": {
+      "neutral": "./assets/portraits/officer_neutral.webp"
+    },
+    "citizen": {
+      "neutral": "./assets/portraits/citizen_neutral.webp"
+    },
+    "irinyi": {
+      "neutral": "./assets/portraits/irinyi_neutral.webp",
+      "determined": "./assets/portraits/irinyi_determined.webp"
+    },
+    "irinyi_janos": {
+      "neutral": "./assets/portraits/irinyi_janos_neutral.webp",
+      "happy": "./assets/portraits/irinyi_janos_happy.webp"
+    },
+    "landerer": {
+      "neutral": "./assets/portraits/landerer_neutral.webp",
+      "happy": "./assets/portraits/landerer_happy.webp"
+    },
+    "tancsics": {
+      "neutral": "./assets/portraits/tancsics_neutral.webp",
+      "happy": "./assets/portraits/tancsics_happy.webp"
+    }
+  },
+  "sbreaks": {
+    "julia": "./assets/portraits/julia_sbreak.webp",
+    "petofi": "./assets/portraits/petofi_sbreak.webp",
+    "jokai": "./assets/portraits/jokai_sbreak.webp",
+    "vasvari": "./assets/portraits/vasvari_sbreak.webp",
+    "lederer": "./assets/portraits/lederer_sbreak.webp"
+  }
+}

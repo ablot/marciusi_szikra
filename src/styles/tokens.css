@@ -1,0 +1,45 @@
+:root {
+  /* UI Parchment & Mahogany Frame (Trails warmth x 1848 broadsheet) */
+  --parchment-light: #F8F3E6;
+  --parchment-mid: #EAE0C8;
+  --parchment-aged: #D6C5A1;
+  --ink-dark: #231710;
+  --ink-muted: #5C4838;
+  --mahogany-deep: #2A1810;
+  --mahogany-mid: #4A2A1D;
+  --mahogany-warm: #70422D;
+  --backdrop-dark: #1B110C;
+  --brass-gold: #C89A42;
+  --brass-bright: #F0CA72;
+
+  /* Hungarian Tricolor Accents */
+  --tricolor-red: #CD2A3E;
+  --tricolor-red-dark: #A92622;
+  --tricolor-white: #F8F5EE;
+  --tricolor-green: #436F4D;
+
+  /* World & Combat Accents */
+  --gas-lamp: #F2A84B;
+  --danube-deep: #1F4E5F;
+  --danube-teal: #2F7282;
+  --hp-color: #436F4D;
+  --ep-color: #3A7CA5;
+  --cp-color: #D98A2B;
+  --bonus-crit: #DC2626;
+  --bonus-hp: #16A34A;
+  --bonus-ep: #2563EB;
+  --bonus-zero: #0891B2;
+  --bonus-atk: #D97706;
+  --bonus-cp: #CA8A04;
+
+  /* Typography (bundled offline Latin + Latin-Ext for á é í ó ö ő ú ü ű) */
+  --font-display: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Noto Sans', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Roboto Mono', ui-monospace, monospace;
+
+  /* Safe-area insets (Pixel 6 punch-hole & gesture bar) */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}

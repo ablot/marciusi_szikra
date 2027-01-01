@@ -1,0 +1,164 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { assetManager } from '@/art/assetManager';
+import { WeatherSystem } from '@/art/particles';
+import { useLanguage } from '@/language/LanguageContext';
+import { gameStore } from '@/state/gameStore';
+import { getLatestSave } from '@/state/saveManager';
+import { CreditsModal } from './CreditsModal';
+
+export const TitleScreen: React.FC = () => {
+  const { openSzotar, dueFlashcardCount } = useLanguage();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [showCredits, setShowCredits] = useState(false);
+  const hasSave = Boolean(getLatestSave());
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const weather = new WeatherSystem(75);
+    let raf = 0;
+    let last = performance.now();
+
+    const draw = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      if (!document.hidden) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Warm rainy Pest-Buda twilight backdrop
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#1B222E');
+        grad.addColorStop(0.55, '#2A1810');
+        grad.addColorStop(1, '#150C08');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Painted backdrop (darkened) if available in manifest
+        const bg =
+          assetManager.getBattleBackdrop('danube_hajohid') ??
+          assetManager.getBattleBackdrop('pest_plaza');
+        if (bg) {
+          const bw = bg.width || 1;
+          const bh = bg.height || 1;
+          const scale = Math.max(w / bw, h / bh);
+          const dw = bw * scale;
+          const dh = bh * scale;
+          ctx.save();
+          ctx.globalAlpha = 0.42;
+          ctx.drawImage(bg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          ctx.restore();
+          ctx.fillStyle = 'rgba(18, 11, 8, 0.48)';
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Distant glowing Pilvax & Danube gas-lamp halos
+        const flicker = 0.92 + Math.sin(now * 0.006) * 0.08;
+        for (const [lx, ly, r] of [
+          [w * 0.2, h * 0.35, 140],
+          [w * 0.82, h * 0.42, 160],
+          [w * 0.5, h * 0.78, 190],
+        ]) {
+          const g = ctx.createRadialGradient(lx, ly, 4, lx, ly, r * flicker);
+          g.addColorStop(0, 'rgba(242, 168, 75, 0.28)');
+          g.addColorStop(1, 'rgba(242, 168, 75, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(lx, ly, r * flicker, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Faint silhouette of Pest domes & pontoon arches
+        if (!bg) {
+          ctx.fillStyle = 'rgba(18, 11, 8, 0.65)';
+          ctx.fillRect(0, h * 0.72, w, h * 0.28);
+          ctx.beginPath();
+          ctx.arc(w * 0.18, h * 0.72, 42, Math.PI, 0);
+          ctx.arc(w * 0.78, h * 0.72, 58, Math.PI, 0);
+          ctx.fill();
+        }
+
+        weather.update(dt, w, h, true);
+        weather.drawRain(ctx);
+      }
+
+      raf = requestAnimationFrame(draw);
+    };
+
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return (
+    <div className="title-screen">
+      <canvas ref={canvasRef} className="title-canvas" />
+      <div className="title-card">
+        <div className="title-year">1848. MÁRCIUS 15. · PEST-BUDA</div>
+        <h1 className="title-logo">Márciusi Szikra</h1>
+        <div className="title-sub">A1 → B2+ Magyar Forradalmi JRPG</div>
+        <div className="tricolor-rule" />
+
+        <div className="title-menu">
+          <button type="button" className="menu-btn menu-btn--primary" onClick={() => gameStore.startNewGame()}>
+            <span>Új játék</span>
+            <span className="menu-btn-sub">Kezdés a Pilvax Kávéházban (A1 → B2+)</span>
+          </button>
+
+          {hasSave && (
+            <button type="button" className="menu-btn menu-btn--secondary" onClick={() => gameStore.continueGame()}>
+              <span>Folytatás</span>
+              <span className="menu-btn-sub">Mentett állás betöltése</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="menu-btn menu-btn--secondary"
+            onClick={() => gameStore.startQuickBattle('nyomda_krenn', { practice: true, returnTo: 'title' })}
+          >
+            <span>Gyors csata (Próba)</span>
+            <span className="menu-btn-sub">Taktikai próbaharc Krenn kapitány ellen</span>
+          </button>
+
+          <button type="button" className="menu-btn menu-btn--ghost" onClick={() => openSzotar('saved')}>
+            <span>
+              📖 Szótár {dueFlashcardCount > 0 ? `(${dueFlashcardCount})` : ''}
+            </span>
+            <span className="menu-btn-sub">Mentett szavak és tanulókártyák</span>
+          </button>
+        </div>
+
+        <p className="title-hint">
+          <strong>Tartsd nyomva</strong> bármelyik szót a fordításhoz (Mac: <strong>jobb klikk</strong> vagy{' '}
+          <strong>Shift+klikk</strong>), majd koppints a <strong>„Még”</strong> gombra a nyelvtanért!
+        </p>
+
+        <button
+          type="button"
+          style={{
+            marginTop: 10,
+            fontSize: '0.72rem',
+            color: 'rgba(248, 243, 230, 0.72)',
+            textDecoration: 'underline',
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+          }}
+          onClick={() => setShowCredits(true)}
+        >
+          Licenc / Készítők
+        </button>
+      </div>
+      <CreditsModal open={showCredits} onClose={() => setShowCredits(false)} />
+    </div>
+  );
+};

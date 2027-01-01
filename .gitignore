@@ -1,0 +1,13 @@
+node_modules/
+dist/
+scripts/art/_tmp_build/
+.vite/
+.DS_Store
+*.log
+.env
+.env.*
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { WeatherSystem } from '@/art/particles';
 import { useLanguage } from '@/language/LanguageContext';
-import { findWalkPath, gameStore, useGameStore } from '@/state/gameStore';
+import { findWalkPath, gameStore, getFacingTarget, useGameStore } from '@/state/gameStore';
 import { getCurrentObjective, MAPS } from '@/world/maps';
 import { renderOverworld } from '@/world/overworldRenderer';
 import { TOTAL_SECRETS } from '@/world/quests';
@@ -156,8 +156,9 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
       (i) => i.x === tx && i.y === ty && (!i.visible || i.visible(snap.flags))
     );
 
-    // Adjacent instant interaction
-    if (Math.abs(tx - snap.playerX) + Math.abs(ty - snap.playerY) <= 1) {
+    // Adjacent instant interaction (turn to face target first, then trigger)
+    if (Math.abs(tx - snap.playerX) + Math.abs(ty - snap.playerY) === 1 && (npc || inter)) {
+      gameStore.movePlayer(tx - snap.playerX, ty - snap.playerY);
       if (npc) { gameStore.interactNpc(npc.id); return; }
       if (inter) { gameStore.inspectInteractable(inter.id); return; }
     }
@@ -177,6 +178,11 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
       const dx = next.x - cur.playerX;
       const dy = next.y - cur.playerY;
       gameStore.movePlayer(dx, dy);
+      if ((npc || inter) && next.x === tx && next.y === ty) {
+        clearWalk();
+        if (npc) gameStore.interactNpc(npc.id);
+        else if (inter) gameStore.inspectInteractable(inter.id);
+      }
     }, 125);
   };
 
@@ -234,10 +240,25 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
           </div>
 
           <div className="action-pad">
-            <button type="button" className="action-circle" onClick={() => { clearWalk(); gameStore.interactNearest(); }}>
-              <span className="action-circle-key">A</span>
-              <span className="action-circle-sub">Beszél</span>
-            </button>
+            {(() => {
+              const ft = getFacingTarget(map, snap.playerX, snap.playerY, snap.playerFacing, snap.flags);
+              const sub =
+                ft?.kind === 'interactable' ? 'Vizsgál' :
+                ft?.kind === 'warp' ? 'Belép' :
+                'Beszél';
+              const ready = Boolean(ft);
+              return (
+                <button
+                  type="button"
+                  className="action-circle"
+                  style={ready ? { boxShadow: '0 0 0 2.5px #F0CA72, 0 0 14px rgba(240, 202, 114, 0.5)' } : undefined}
+                  onClick={() => { clearWalk(); gameStore.interactNearest(); }}
+                >
+                  <span className="action-circle-key">A</span>
+                  <span className="action-circle-sub">{sub}</span>
+                </button>
+              );
+            })()}
             <div className="action-row-small">
               <button type="button" className="action-small-btn" onClick={onOpenNaplo}>
                 📜 Napló

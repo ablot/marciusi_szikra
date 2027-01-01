@@ -339,32 +339,27 @@ export function renderCombatGrid(
     ctx.translate(shakeX, shakeY);
   }
 
-  // 1. Panoramic Backdrop (full canvas darkened extension + crisp upper skybox band)
+  // 1. Panoramic Backdrop (single seamless full-canvas cover + smooth vertical atmospheric fade)
   const bgImg = assetManager.getBattleBackdrop(preset.bgId);
   if (bgImg) {
     const iw = (bgImg as HTMLImageElement).width || 1024;
     const ih = (bgImg as HTMLImageElement).height || 576;
-    // Full height cover for desktop side margins (softened behind grid)
     const scaleFull = Math.max(width / iw, height / ih);
     const dwFull = iw * scaleFull;
     const dhFull = ih * scaleFull;
     const dxFull = (width - dwFull) * preset.cropX;
-    ctx.drawImage(bgImg, dxFull, 0, dwFull, dhFull);
-    ctx.fillStyle = 'rgba(14, 10, 8, 0.56)';
-    ctx.fillRect(0, m.gridTop, width, height - m.gridTop);
+    const dyFull = Math.min(0, height - dhFull) * 0.25;
+    ctx.drawImage(bgImg, dxFull, dyFull, dwFull, dhFull);
 
-    // Crisp upper panorama band
-    const bandH = m.gridTop + 18;
-    const scaleTop = Math.max(width / iw, bandH / ih);
-    const dwTop = iw * scaleTop;
-    const dhTop = ih * scaleTop;
-    const dxTop = (width - dwTop) * preset.cropX;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, width, bandH);
-    ctx.clip();
-    ctx.drawImage(bgImg, dxTop, Math.min(0, bandH - dhTop) * 0.55, dwTop, dhTop);
-    ctx.restore();
+    // Smooth vertical vignette/darkening behind the tactical floor (no hard seam)
+    const fadeStart = Math.max(0, m.gridTop - 64);
+    const floorFade = ctx.createLinearGradient(0, fadeStart, 0, height);
+    floorFade.addColorStop(0.0, 'rgba(14, 10, 8, 0)');
+    floorFade.addColorStop(0.24, 'rgba(14, 10, 8, 0.40)');
+    floorFade.addColorStop(0.62, 'rgba(14, 10, 8, 0.62)');
+    floorFade.addColorStop(1.0, 'rgba(10, 7, 5, 0.80)');
+    ctx.fillStyle = floorFade;
+    ctx.fillRect(0, fadeStart, width, height - fadeStart);
   } else {
     const bg = ctx.createLinearGradient(0, 0, 0, height);
     bg.addColorStop(0, state.tileset === 'hajohid' ? '#163845' : '#211A16');
@@ -377,13 +372,16 @@ export function renderCombatGrid(
   ctx.fillStyle = preset.tint;
   ctx.fillRect(0, 0, width, height);
 
-  // Horizon atmosphere seam bridge
-  const seam = ctx.createLinearGradient(0, m.gridTop - 26, 0, m.gridTop + 26);
+  // Soft horizon atmosphere mist band
+  const seam = ctx.createLinearGradient(0, m.gridTop - 36, 0, m.gridTop + 36);
   seam.addColorStop(0, 'rgba(18, 18, 24, 0)');
   seam.addColorStop(0.5, preset.fog);
   seam.addColorStop(1, 'rgba(18, 18, 24, 0)');
+  ctx.save();
+  ctx.globalAlpha = 0.65;
   ctx.fillStyle = seam;
-  ctx.fillRect(0, m.gridTop - 26, width, 52);
+  ctx.fillRect(0, m.gridTop - 36, width, 72);
+  ctx.restore();
 
   // Danube animated water ripples peeking beneath Hajóhíd bridge deck
   if (preset.hasMist) {
@@ -432,18 +430,79 @@ export function renderCombatGrid(
         ctx.arc(tc.x + Math.sin(timeSec * 7 + c) * 4, tc.y - 4 - ((timeSec * 18 + r * 9) % 12), 2, 0, Math.PI * 2);
         ctx.fill();
       } else if (tile.type === 'cover') {
-        // Low knee-high sandbag / crate pad + brass shield chevron
-        ctx.fillStyle = '#8F7048';
+        // 2-tier stacked burlap sandbag wall + crisp vector brass shield badge
+        const wallW = tc.w * 0.72;
+        const bagW = wallW / 2.65;
+        const bagH = Math.max(5.5, tc.h * 0.145);
+        const baseY = q.y1 - 5.5;
+
+        // Ground contact shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(tc.x - tc.w * 0.04, q.y1 - 3.5, wallW * 0.56, Math.max(3.5, tc.h * 0.1), 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const drawBag = (cx: number, cy: number, fill: string) => {
+          ctx.fillStyle = fill;
+          ctx.strokeStyle = '#2B1D12';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.roundRect(cx - bagW / 2, cy - bagH / 2, bagW, bagH, bagH * 0.48);
+          ctx.fill();
+          ctx.stroke();
+          // Top burlap highlight
+          ctx.fillStyle = '#D7BC8C';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - bagH * 0.18, bagW * 0.33, Math.max(1.2, bagH * 0.16), 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Stitched tie seam
+          ctx.strokeStyle = 'rgba(43, 29, 18, 0.45)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(cx - bagW * 0.36, cy - bagH * 0.12);
+          ctx.lineTo(cx - bagW * 0.36, cy + bagH * 0.14);
+          ctx.moveTo(cx + bagW * 0.36, cy - bagH * 0.12);
+          ctx.lineTo(cx + bagW * 0.36, cy + bagH * 0.14);
+          ctx.stroke();
+        };
+
+        // Bottom row (3 bags) & top row (2 staggered bags)
+        const offsetX = tc.x - tc.w * 0.05;
+        drawBag(offsetX - bagW * 0.82, baseY - bagH * 0.35, '#9E7F50');
+        drawBag(offsetX, baseY - bagH * 0.25, '#A98958');
+        drawBag(offsetX + bagW * 0.82, baseY - bagH * 0.35, '#9E7F50');
+        drawBag(offsetX - bagW * 0.42, baseY - bagH * 1.1, '#B89866');
+        drawBag(offsetX + bagW * 0.42, baseY - bagH * 1.1, '#B89866');
+
+        // Vector brass heater shield badge (bottom-right of tile)
+        const sx = q.x11 - Math.max(8, tc.w * 0.16);
+        const sy = q.y1 - Math.max(11, tc.h * 0.24);
+        const sw = Math.max(8.5, Math.min(12, tc.w * 0.18));
+        const sh = sw * 1.18;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - sh * 0.48);
+        ctx.lineTo(sx + sw * 0.5, sy - sh * 0.32);
+        ctx.lineTo(sx + sw * 0.42, sy + sh * 0.12);
+        ctx.quadraticCurveTo(sx + sw * 0.22, sy + sh * 0.42, sx, sy + sh * 0.54);
+        ctx.quadraticCurveTo(sx - sw * 0.22, sy + sh * 0.42, sx - sw * 0.42, sy + sh * 0.12);
+        ctx.lineTo(sx - sw * 0.5, sy - sh * 0.32);
+        ctx.closePath();
+        ctx.fillStyle = '#EAB308';
+        ctx.fill();
         ctx.strokeStyle = '#231710';
         ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.roundRect(tc.x - tc.w * 0.34, q.y1 - 12, tc.w * 0.68, 9, 4);
-        ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#F0CA72';
-        ctx.font = 'bold 10px sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText('⛨', q.x11 - 4, q.y1 - 4);
+        // Inner brass highlight bevel
+        ctx.fillStyle = 'rgba(255, 248, 210, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - sh * 0.34);
+        ctx.lineTo(sx + sw * 0.3, sy - sh * 0.22);
+        ctx.lineTo(sx + sw * 0.25, sy + sh * 0.08);
+        ctx.lineTo(sx, sy + sh * 0.32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
 
       if (moveTiles.some((t) => t.col === c && t.row === r)) {
@@ -527,49 +586,230 @@ export function renderCombatGrid(
       drawables.push({
         sortY: q.y1 - 2,
         draw: () => {
-          const bw = tc.w * 0.78;
-          const bh = tc.h * 0.68;
-          const bx = tc.x - bw / 2;
-          const by = q.y1 - bh - 4;
-          // Shadow
-          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          const crateW = tc.w * 0.62;
+          const frontH = tc.h * 0.48;
+          const topD = tc.h * 0.24;
+          const cx = tc.x - tc.w * 0.1;
+          const by = q.y1 - 5;
+          const fx = cx - crateW / 2;
+          const fy = by - frontH;
+          const frame = Math.max(3, crateW * 0.12);
+
+          // Soft elliptical contact shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
           ctx.beginPath();
-          ctx.ellipse(tc.x, q.y1 - 4, bw * 0.52, tc.h * 0.2, 0, 0, Math.PI * 2);
+          ctx.ellipse(tc.x + tc.w * 0.02, by + 1, tc.w * 0.45, Math.max(5, tc.h * 0.16), 0, 0, Math.PI * 2);
           ctx.fill();
-          // Overturned timber crate/barricade
+
+          // 3D wooden cargo crate: angled top lid
+          ctx.fillStyle = '#8E623C';
+          ctx.strokeStyle = '#231710';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(fx, fy);
+          ctx.lineTo(fx + crateW * 0.12, fy - topD);
+          ctx.lineTo(fx + crateW * 1.08, fy - topD);
+          ctx.lineTo(fx + crateW, fy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Top plank seams
+          ctx.strokeStyle = 'rgba(35, 23, 16, 0.42)';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(fx + crateW * 0.06, fy - topD * 0.5);
+          ctx.lineTo(fx + crateW * 1.04, fy - topD * 0.5);
+          ctx.stroke();
+
+          // Crate right side bevel for depth
           ctx.fillStyle = '#4B2E1B';
           ctx.strokeStyle = '#231710';
-          ctx.lineWidth = 1.6;
-          ctx.fillRect(bx, by, bw, bh);
-          ctx.strokeRect(bx, by, bw, bh);
-          ctx.strokeStyle = '#C89A42';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 1.3;
           ctx.beginPath();
-          ctx.moveTo(bx + 4, by + 4);
-          ctx.lineTo(bx + bw - 4, by + bh - 4);
-          ctx.moveTo(bx + bw - 4, by + 4);
-          ctx.lineTo(bx + 4, by + bh - 4);
+          ctx.moveTo(fx + crateW, fy);
+          ctx.lineTo(fx + crateW * 1.08, fy - topD);
+          ctx.lineTo(fx + crateW * 1.08, by - topD);
+          ctx.lineTo(fx + crateW, by);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Crate front face + horizontal plank lines
+          ctx.fillStyle = '#694328';
+          ctx.strokeStyle = '#231710';
+          ctx.lineWidth = 1.3;
+          ctx.fillRect(fx, fy, crateW, frontH);
+          ctx.strokeRect(fx, fy, crateW, frontH);
+          ctx.strokeStyle = 'rgba(35, 23, 16, 0.45)';
+          ctx.lineWidth = 0.9;
+          for (let i = 1; i <= 2; i++) {
+            const py = fy + (frontH * i) / 3;
+            ctx.beginPath();
+            ctx.moveTo(fx + 2, py);
+            ctx.lineTo(fx + crateW - 2, py);
+            ctx.stroke();
+          }
+
+          // Diagonal wooden reinforcement brace
+          ctx.strokeStyle = '#7D5331';
+          ctx.lineWidth = Math.max(3, frame * 0.85);
+          ctx.beginPath();
+          ctx.moveTo(fx + frame * 0.7, fy + frontH - frame * 0.7);
+          ctx.lineTo(fx + crateW - frame * 0.7, fy + frame * 0.7);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(35, 23, 16, 0.55)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(fx + frame * 0.7, fy + frontH - frame * 0.7);
+          ctx.lineTo(fx + crateW - frame * 0.7, fy + frame * 0.7);
+          ctx.stroke();
+
+          // Raised outer timber frame
+          ctx.strokeStyle = '#7D5331';
+          ctx.lineWidth = frame;
+          ctx.strokeRect(fx + frame / 2, fy + frame / 2, crateW - frame, frontH - frame);
+          ctx.strokeStyle = '#231710';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(fx, fy, crateW, frontH);
+          ctx.strokeRect(fx + frame, fy + frame, crateW - frame * 2, frontH - frame * 2);
+
+          // Dark iron corner brackets & rivets
+          const bk = Math.max(3.5, frame * 1.15);
+          ctx.fillStyle = '#272B33';
+          const corners: Array<[number, number]> = [
+            [fx, fy],
+            [fx + crateW - bk, fy],
+            [fx, fy + frontH - bk],
+            [fx + crateW - bk, fy + frontH - bk],
+          ];
+          for (const [bx0, by0] of corners) {
+            ctx.fillRect(bx0, by0, bk, bk);
+            ctx.fillStyle = '#C8B08A';
+            ctx.fillRect(bx0 + bk * 0.35, by0 + bk * 0.35, 1.4, 1.4);
+            ctx.fillStyle = '#272B33';
+          }
+
+          // Companion oak barrel tucked at front-right corner
+          const brW = tc.w * 0.32;
+          const brH = tc.h * 0.44;
+          const brCx = tc.x + tc.w * 0.25;
+          const brTop = by - brH + 1;
+          ctx.fillStyle = '#5B3A22';
+          ctx.strokeStyle = '#231710';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(brCx - brW * 0.42, brTop + 2);
+          ctx.quadraticCurveTo(brCx - brW * 0.56, brTop + brH * 0.5, brCx - brW * 0.4, by);
+          ctx.lineTo(brCx + brW * 0.4, by);
+          ctx.quadraticCurveTo(brCx + brW * 0.56, brTop + brH * 0.5, brCx + brW * 0.42, brTop + 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Vertical stave shading
+          ctx.strokeStyle = 'rgba(35, 23, 16, 0.45)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(brCx - brW * 0.14, brTop + 3);
+          ctx.lineTo(brCx - brW * 0.14, by);
+          ctx.moveTo(brCx + brW * 0.14, brTop + 3);
+          ctx.lineTo(brCx + brW * 0.14, by);
+          ctx.stroke();
+          // Two dark iron hoops
+          ctx.fillStyle = '#252A32';
+          ctx.fillRect(brCx - brW * 0.47, brTop + brH * 0.28, brW * 0.94, 2.4);
+          ctx.fillRect(brCx - brW * 0.46, brTop + brH * 0.68, brW * 0.92, 2.4);
+          // Barrel top lid
+          ctx.fillStyle = '#7A5132';
+          ctx.strokeStyle = '#231710';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.ellipse(brCx, brTop + 2, brW * 0.42, Math.max(2.6, brH * 0.14), 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.stroke();
         },
       });
     }
   }
 
+  const KO_ANIM_MS = 1100;
+  const KO_FALL_MS = 340;
   for (const u of Object.values(state.units)) {
-    if (!u.alive) continue;
-    const isStaged = state.preview?.actorId === u.id && state.preview.stagedMoveCoord;
+    const koAge = !u.alive && u.koAt !== undefined ? nowWallMs - u.koAt : null;
+    if (!u.alive && (koAge === null || koAge < 0 || koAge >= KO_ANIM_MS)) continue;
+    const isDying = !u.alive && koAge !== null;
+
+    const isStaged = !isDying && state.preview?.actorId === u.id && state.preview.stagedMoveCoord;
     const drawCoord = isStaged ? state.preview!.stagedMoveCoord! : u.coord;
     const q = tileQuad(m, drawCoord.col, drawCoord.row);
     const tc = tileCenter(m, drawCoord.col, drawCoord.row);
-    const isActive = state.activeUnitId === u.id;
+    const isActive = !isDying && state.activeUnitId === u.id;
     const bob = Math.sin(timeSec * 3.8 + u.turnOrderSeed) * 1.4;
     const scale = 0.90 + (drawCoord.row / 5) * 0.16;
     const r = Math.max(9, tc.w * 0.22);
     const feetY = q.y1 - Math.max(5, tc.h * 0.14);
 
     drawables.push({
-      sortY: q.y1,
+      sortY: isDying ? q.y1 - 1 : q.y1,
       draw: () => {
+        if (isDying && koAge !== null) {
+          const fallT = Math.min(1, koAge / KO_FALL_MS);
+          const eased = 1 - (1 - fallT) * (1 - fallT);
+          const blinkPhase = koAge >= KO_FALL_MS;
+          const fade = blinkPhase ? Math.max(0, 1 - (koAge - KO_FALL_MS) / (KO_ANIM_MS - KO_FALL_MS)) : 1;
+          const blinkVisible = !blinkPhase || Math.floor((koAge - KO_FALL_MS) / 85) % 2 === 0;
+          const alpha = blinkVisible ? (blinkPhase ? 0.95 * fade : 1) : 0.12 * fade;
+          const dirSign = u.faction === 'ally' ? -1 : 1;
+          const angle = dirSign * (Math.PI / 2) * 0.96 * eased;
+          const flash = koAge < 140;
+
+          // Fading ground contact shadow
+          ctx.save();
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = 'rgba(0,0,0,0.42)';
+          ctx.beginPath();
+          ctx.ellipse(tc.x + dirSign * eased * 8, feetY, r * (1.0 + eased * 0.45), r * 0.36, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Horizontal topple + blink/fade sprite
+          ctx.save();
+          ctx.translate(tc.x, feetY + 4 * eased);
+          ctx.rotate(angle);
+          const sprite = assetManager.getBattleSprite(u.spriteKey);
+          const dir: SpriteDir = u.faction === 'ally' ? 'E' : 'W';
+          if (sprite) {
+            const frame = Math.min(2, Math.floor(fallT * 3));
+            const spriteSize = Math.max(46, Math.min(92, tc.w * 0.98)) * scale;
+            drawSprite(
+              ctx,
+              sprite,
+              'hurt',
+              dir,
+              frame,
+              0,
+              2,
+              spriteSize,
+              flash ? { tint: '#FFFFFF', alpha } : { alpha }
+            );
+          } else {
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = flash ? '#FFFFFF' : u.color;
+            ctx.strokeStyle = u.faction === 'ally' ? '#F8F5EE' : '#111827';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.roundRect(-r * 0.72, -r * 1.45, r * 1.44, r * 1.15, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = flash ? '#FFFFFF' : '#F3D2B6';
+            ctx.beginPath();
+            ctx.arc(0, -r * 1.85, r * 0.52, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+          return;
+        }
+
         // Active brass spotlight ring
         if (isActive) {
           ctx.strokeStyle = PALETTE.brassBright;

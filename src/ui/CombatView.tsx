@@ -139,11 +139,18 @@ export const CombatView: React.FC = () => {
     else if (anim.kind !== 'scraft') sfx.hit();
   }, [actionAnimTs]);
 
-  // Switch BGM to victory fanfare on battle victory
+  const [showEndOverlay, setShowEndOverlay] = useState(false);
+
+  // Switch BGM to victory fanfare on battle victory & delay end modal for final KO animation
   useEffect(() => {
     if (battle?.phase === 'VICTORY') {
       audioEngine.setTheme('victory_fanfare');
     }
+    if (battle?.phase === 'VICTORY' || battle?.phase === 'DEFEAT') {
+      const t = window.setTimeout(() => setShowEndOverlay(true), 1050);
+      return () => window.clearTimeout(t);
+    }
+    setShowEndOverlay(false);
   }, [battle?.phase]);
 
   // Automatic enemy turn resolver (pauses while learner has word/Még overlay OR S-Craft banner open!)
@@ -427,10 +434,10 @@ export const CombatView: React.FC = () => {
                 const occ = getUnitAt(battle.units, inspectedTile);
                 const tName = {
                   cobblestone: 'Macskakő',
-                  mud: 'Latyak',
-                  cover: 'Fedezék',
-                  barricade: 'Barikád',
-                  hazard: 'Parázs',
+                  mud: 'Latyak (lassít, -10% kitérés)',
+                  cover: 'Fedezék (+10% kitérés, -20% távolsági)',
+                  barricade: 'Barikád (akadály, -20% távolsági)',
+                  hazard: 'Parázs (-8% HP)',
                 }[battle.grid.tiles[inspectedTile.row][inspectedTile.col].type];
                 const weaknesses = occ && occ.faction === 'enemy'
                   ? Object.entries(occ.resists.elements)
@@ -797,7 +804,7 @@ export const CombatView: React.FC = () => {
         />
       )}
 
-      {(battle.phase === 'VICTORY' || battle.phase === 'DEFEAT') && (() => {
+      {showEndOverlay && (battle.phase === 'VICTORY' || battle.phase === 'DEFEAT') && (() => {
         const rewardItems = ENCOUNTERS[battle.battleId]?.victoryRewards.items ?? {};
         const rewardEntries = Object.entries(rewardItems).filter(([, qty]) => qty > 0);
         return (

@@ -100,6 +100,7 @@ export interface CombatUnit {
   cp: number;
   at: number;
   alive: boolean;
+  koAt?: number;
   guarding: boolean;
   baseStats: CombatStats;
   resists: UnitResists;

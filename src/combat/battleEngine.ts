@@ -424,6 +424,7 @@ function executeSkillImpact(
 
       if (target.hp <= 0) {
         target.alive = false;
+        target.koAt = Date.now();
         target.casting = null;
         actor.cp = Math.min(200, actor.cp + 10);
         addLog(state, 'system', `${target.nameHu} meghátrált!`);

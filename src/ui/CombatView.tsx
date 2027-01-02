@@ -191,6 +191,7 @@ export const CombatView: React.FC = () => {
   useEffect(() => {
     setStagedMove(null);
     setPendingSBreakUnitId(null);
+    setInspectedTile(null);
     setTab('menu');
     setSelectedSkillId('basic_attack');
     previewIsAutoRef.current = false;
@@ -636,6 +637,14 @@ export const CombatView: React.FC = () => {
     if (coord) setInspectedTile(coord);
   };
 
+  const openDrawerTab = (nextTab: 'craft' | 'art' | 'item') => {
+    setPendingSBreakUnitId(null);
+    if (!stagedMove && battle?.preview?.command === 'move') {
+      updatePreview(null);
+    }
+    setTab(nextTab);
+  };
+
   useEffect(() => {
     if (!battle || !isPlayerTurn || isOverlayOpen || showCutIn) return;
     const onKey = (e: KeyboardEvent) => {
@@ -666,13 +675,13 @@ export const CombatView: React.FC = () => {
         pickSkill('basic_attack');
       } else if (e.key === '3') {
         e.preventDefault();
-        setTab('craft');
+        openDrawerTab('craft');
       } else if (e.key === '4' && activeUnit && activeUnit.artIds.length > 0) {
         e.preventDefault();
-        setTab('art');
+        openDrawerTab('art');
       } else if (e.key === '5') {
         e.preventDefault();
-        setTab('item');
+        openDrawerTab('item');
       } else if (e.key === '6') {
         e.preventDefault();
         handleWait();
@@ -716,6 +725,7 @@ export const CombatView: React.FC = () => {
               className="combat-canvas"
               onPointerDown={handleCanvasTap}
               onPointerMove={handleCanvasHover}
+              onPointerLeave={() => setInspectedTile(null)}
             />
             <div className="combat-turn-banner">
               {activeUnit ? (
@@ -838,7 +848,7 @@ export const CombatView: React.FC = () => {
                     {battle.preview.command === 'move'
                       ? battle.preview.stagedMoveCoord
                         ? 'Lépés előnézet'
-                        : 'Válassz egy kék mezőt a lépéshez!'
+                        : 'Válassz egy zöld mezőt a lépéshez!'
                       : 'Válassz célpontot'}
                   </span>
                 )
@@ -1028,11 +1038,21 @@ export const CombatView: React.FC = () => {
                     (sk.kind === 'art' && !zeroCost && activeUnit.ep < sk.epCost) ||
                     (sk.kind === 'item' && sk.itemId ? (battle.inventory[sk.itemId] ?? 0) <= 0 : false);
 
+                  const costLabel =
+                    sk.kind === 'item' && sk.itemId
+                      ? `×${battle.inventory[sk.itemId] ?? 0}`
+                      : sk.kind === 'art'
+                      ? zeroCost ? '0 EP · Ingyen' : `${sk.epCost} EP`
+                      : sk.kind === 'scraft'
+                      ? '100+ CP'
+                      : zeroCost ? '0 CP · Ingyen' : `${sk.cpCost} CP`;
+
                   return (
                     <button
                       key={sk.id}
                       type="button"
                       className={`skill-row ${selectedSkillId === sk.id ? 'skill-row--selected' : ''}`}
+                      aria-label={`${sk.nameFallback} (${costLabel})`}
                       disabled={disabled}
                       onClick={() => pickSkill(sk.id)}
                     >
@@ -1041,13 +1061,7 @@ export const CombatView: React.FC = () => {
                           <HuText sentenceId={sk.nameId} interactionContext="inside-button" trackEncounter={false} />
                         </span>
                         <span className={`skill-cost ${zeroCost && (sk.kind === 'art' || sk.kind === 'craft') ? 'skill-cost--free' : ''}`}>
-                          {sk.kind === 'item' && sk.itemId
-                            ? `×${battle.inventory[sk.itemId] ?? 0}`
-                            : sk.kind === 'art'
-                            ? zeroCost ? '0 EP · Ingyen' : `${sk.epCost} EP`
-                            : sk.kind === 'scraft'
-                            ? '100+ CP'
-                            : zeroCost ? '0 CP · Ingyen' : `${sk.cpCost} CP`}
+                          {costLabel}
                         </span>
                       </div>
                       <div className="skill-desc">
@@ -1121,7 +1135,7 @@ export const CombatView: React.FC = () => {
                   type="button"
                   className="cmd-btn"
                   disabled={!isPlayerTurn}
-                  onClick={() => !wasRecentWordInspect(450) && setTab('craft')}
+                  onClick={() => !wasRecentWordInspect(450) && openDrawerTab('craft')}
                 >
                   <HuText sentenceId="ui.cmd.craft" interactionContext="inside-button" trackEncounter={false} />
                   {bilingual && <span className="cmd-btn-en">Craft · 3</span>}
@@ -1136,7 +1150,7 @@ export const CombatView: React.FC = () => {
                       className="cmd-btn"
                       disabled={!isPlayerTurn || !artsUnlocked}
                       title={showArtsLocked ? '2. szinten nyílik meg' : undefined}
-                      onClick={() => !wasRecentWordInspect(450) && setTab('art')}
+                      onClick={() => !wasRecentWordInspect(450) && openDrawerTab('art')}
                     >
                       {showArtsLocked ? (
                         <span>🔒 Eszme (2. sz.)</span>
@@ -1153,7 +1167,7 @@ export const CombatView: React.FC = () => {
                   type="button"
                   className="cmd-btn"
                   disabled={!isPlayerTurn}
-                  onClick={() => !wasRecentWordInspect(450) && setTab('item')}
+                  onClick={() => !wasRecentWordInspect(450) && openDrawerTab('item')}
                 >
                   <HuText sentenceId="ui.cmd.item" interactionContext="inside-button" trackEncounter={false} />
                   {bilingual && <span className="cmd-btn-en">Item · 5</span>}

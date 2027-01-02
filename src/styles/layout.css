@@ -2336,24 +2336,34 @@ button:disabled {
 
 .flashcard {
   border-radius: 14px;
-  padding: 20px 16px;
+  padding: 16px 14px;
   background: linear-gradient(180deg, #FFFDF8, #EFE5CD);
   border: 2px solid var(--brass-gold);
   text-align: center;
-  min-height: 200px;
+  min-height: 168px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 7px;
   cursor: pointer;
+}
+
+.flashcard--flipped {
+  padding: 11px 12px;
+  min-height: 0;
+  gap: 5px;
 }
 
 .flashcard-word {
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 1.75rem;
   font-weight: 700;
   color: var(--ink-dark);
+}
+
+.flashcard--flipped .flashcard-word {
+  font-size: 1.5rem;
 }
 
 .grade-row {
@@ -2363,7 +2373,7 @@ button:disabled {
 }
 
 .grade-btn {
-  min-height: 46px;
+  min-height: 42px;
   border-radius: 9px;
   font-weight: 700;
   font-size: 0.85rem;
@@ -2628,23 +2638,41 @@ button:disabled {
 
   .combat-right-rail .party-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 4px;
-    gap: 4px;
+    padding: 3px 4px;
+    gap: 3px;
+  }
+
+  .combat-right-rail .party-strip--five > .party-card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .combat-right-rail .party-card {
+    padding: 3px 5px;
+    gap: 2px;
+  }
+
+  .combat-right-rail .party-card-portrait {
+    width: 26px;
+    height: 26px;
+  }
+
+  .combat-right-rail .mini-bar-row {
+    font-size: 0.58rem;
   }
 
   .combat-right-rail .command-dock {
-    padding: 4px 6px 6px;
+    padding: 3px 5px 5px;
   }
 
   .combat-right-rail .command-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
   }
 
   .combat-right-rail .cmd-btn {
-    min-height: 40px;
-    padding: 4px;
-    font-size: 0.76rem;
+    min-height: 34px;
+    padding: 3px 4px;
+    font-size: 0.72rem;
   }
 
   .combat-right-rail .skill-drawer {

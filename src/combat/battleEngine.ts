@@ -1118,7 +1118,14 @@ export function resolveEnemyTurn(state: BattleState): void {
 
   if (decision.skillId === 'wait') {
     actor.guarding = true;
-    addLog(state, 'system', `${actor.nameHu} közelebb lép és várakozik.`, { actorId: actor.id });
+    addLog(
+      state,
+      'system',
+      enemyMoved
+        ? `${actor.nameHu} közelebb lép és várakozik.`
+        : `${actor.nameHu} védekezik és várakozik.`,
+      { actorId: actor.id }
+    );
     tickUnitStatuses(actor);
     tickTempTiles(state);
     actor.at = computeATDelay(18, spd);

@@ -228,7 +228,10 @@ export const SzotarModal: React.FC = () => {
               )}
               {currentCard ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div className="flashcard" onClick={() => setFlipped((f) => !f)}>
+                <div
+                  className={`flashcard ${flipped ? 'flashcard--flipped' : ''}`}
+                  onClick={() => setFlipped((f) => !f)}
+                >
                   <div className="flashcard-word">{currentCard.lemma}</div>
                   <div style={{ fontSize: '0.74rem', color: '#5C4838' }}>
                     {POS_LABELS[currentCard.pos].hu} · {currentCard.cefr}
@@ -249,13 +252,13 @@ export const SzotarModal: React.FC = () => {
                   {flipped ? (
                     <div
                       style={{
-                        marginTop: 8,
-                        paddingTop: 10,
+                        marginTop: 4,
+                        paddingTop: 6,
                         borderTop: '1px solid #D6C5A1',
                         width: '100%',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: 8,
+                        gap: 5,
                         alignItems: 'center',
                       }}
                     >
@@ -301,49 +304,58 @@ export const SzotarModal: React.FC = () => {
                         <div
                           style={{
                             width: '100%',
-                            padding: '8px 10px',
+                            padding: '6px 9px',
                             borderRadius: 8,
                             background: 'rgba(234, 224, 200, 0.45)',
                             border: '1px solid #D6C5A1',
-                            fontSize: '0.82rem',
+                            fontSize: '0.78rem',
                             color: '#231710',
                           }}
                         >
                           <div
                             style={{
-                              fontSize: '0.64rem',
-                              fontWeight: 700,
-                              textTransform: 'uppercase',
-                              letterSpacing: '0.05em',
-                              color: '#7A6754',
-                              marginBottom: 3,
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: 8,
+                              marginBottom: 2,
                             }}
                           >
-                            Példamondat
+                            <div
+                              style={{
+                                fontSize: '0.64rem',
+                                fontWeight: 700,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.05em',
+                                color: '#7A6754',
+                              }}
+                            >
+                              Példamondat
+                            </div>
+                            <button
+                              type="button"
+                              className="hu-meg-btn"
+                              style={{ minHeight: 26, fontSize: '0.7rem', padding: '0 10px' }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const targetLemma = currentCard.lemma.toLowerCase().trim();
+                                const matchIdx = cardExample.tokens.findIndex(
+                                  (t) =>
+                                    !t.isPunctuation &&
+                                    (t.lemma ?? t.surface).toLowerCase().trim() === targetLemma
+                                );
+                                openMegSheet(cardExample, matchIdx >= 0 ? matchIdx : 0);
+                              }}
+                            >
+                              Még
+                            </button>
                           </div>
                           <div>
                             <em>„{cardExample.text}”</em>
                           </div>
-                          <div style={{ fontSize: '0.74rem', color: '#5C4838', marginTop: 2 }}>
+                          <div style={{ fontSize: '0.72rem', color: '#5C4838', marginTop: 2 }}>
                             {cardExample.naturalTranslation}
                           </div>
-                          <button
-                            type="button"
-                            className="hu-meg-btn"
-                            style={{ minHeight: 32, fontSize: '0.74rem', marginTop: 6, padding: '0 12px' }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const targetLemma = currentCard.lemma.toLowerCase().trim();
-                              const matchIdx = cardExample.tokens.findIndex(
-                                (t) =>
-                                  !t.isPunctuation &&
-                                  (t.lemma ?? t.surface).toLowerCase().trim() === targetLemma
-                              );
-                              openMegSheet(cardExample, matchIdx >= 0 ? matchIdx : 0);
-                            }}
-                          >
-                            Még
-                          </button>
                         </div>
                       )}
                     </div>

@@ -126,7 +126,7 @@ export const ENEMY_TEMPLATES: Record<string, UnitTemplate> = {
     faction: 'enemy',
     spriteKey: 'krenn',
     color: '#9B1C26',
-    baseStats: { maxHp: 320, maxEp: 80, atk: 34, def: 24, ats: 30, adf: 24, spd: 34, dex: 30, eva: 12, mov: 4, rng: 2 },
+    baseStats: { maxHp: 280, maxEp: 80, atk: 34, def: 24, ats: 30, adf: 24, spd: 34, dex: 30, eva: 12, mov: 4, rng: 2 },
     resists: { delay: 0.55, impedeImmune: false, elements: { rhetoric: 1.1 } },
     craftIds: ['enemy_sorkordon'],
     artIds: ['enemy_parancs'],

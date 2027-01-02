@@ -159,9 +159,10 @@ export function simulateATSlots(
   const out: ATEntry[] = [];
   let actorFirstHandled = false;
   let elapsed = 0;
+  const hasActiveSlotZero = state.activeUnitId !== null;
 
   for (let slot = 0; slot < count; slot++) {
-    const isSlotZeroActive = slot === 0 && state.activeUnitId !== null;
+    const isSlotZeroActive = slot === 0 && hasActiveSlotZero;
     const picked =
       slot === 0 && state.pendingSBreakUnitId
         ? pickNextSimUnit(sim, state.pendingSBreakUnitId)
@@ -178,9 +179,9 @@ export function simulateATSlots(
     }
 
     const bonus =
-      slot === 0 && state.activeTurnBonus !== undefined && isSlotZeroActive
+      slot === 0 && hasActiveSlotZero
         ? state.activeTurnBonus
-        : state.turnBonusQueue[isSlotZeroActive ? slot - 1 : slot] ?? null;
+        : state.turnBonusQueue[hasActiveSlotZero ? slot - 1 : slot] ?? null;
 
     out.push({
       slotIndex: slot,

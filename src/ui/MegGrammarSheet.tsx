@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '@/language/LanguageContext';
-import { CEFR_COLORS, POS_LABELS } from '@/language/types';
+import { CEFR_COLORS, POS_LABELS, type HuGrammarPoint } from '@/language/types';
 import { useEscapeToClose } from './useEscapeToClose';
 
 export const MegGrammarSheet: React.FC = () => {
@@ -18,7 +18,49 @@ export const MegGrammarSheet: React.FC = () => {
 
   const { sentence, tokenIndex } = overlay;
   const activeToken = sentence.tokens[tokenIndex];
-  const activeGrammar = sentence.grammarPoints.find((g) => g.id === focusedGrammarId);
+  const displayGrammarPoints: HuGrammarPoint[] =
+    sentence.grammarPoints.length > 0
+      ? sentence.grammarPoints
+      : (() => {
+          const seen = new Set<string>();
+          const out: HuGrammarPoint[] = [];
+          for (const t of sentence.tokens) {
+            if (t.isPunctuation) continue;
+            const hasMultiMorph = Boolean(t.morphemes && t.morphemes.length > 1);
+            if (!hasMultiMorph && !t.vowelHarmony && !t.conjugation && !t.linkNote) continue;
+            const dedupeKey = `${(t.lemma ?? t.surface).toLowerCase()}::${t.surface.toLowerCase()}`;
+            if (seen.has(dedupeKey)) continue;
+            seen.add(dedupeKey);
+            const noteParts: string[] = [];
+            if (t.conjugation?.triggerNote) noteParts.push(t.conjugation.triggerNote);
+            if (t.vowelHarmony?.note) noteParts.push(t.vowelHarmony.note);
+            if (t.linkNote) noteParts.push(t.linkNote);
+            if (noteParts.length === 0 && t.morphemes && t.morphemes.length > 0) {
+              noteParts.push(t.morphemes.map((m) => `${m.form} (${m.gloss})`).join(' + '));
+            }
+            const suffixTerm = t.morphemes?.find((m) => m.role !== 'stem' && m.huTerm)?.huTerm;
+            out.push({
+              id: `auto-${t.id}`,
+              category: t.conjugation
+                ? 'definite-conjugation'
+                : t.vowelHarmony
+                ? 'vowel-harmony'
+                : 'derivation',
+              title: `${t.surface} — ${t.gloss ?? ''}`,
+              huTerm: suffixTerm ?? (t.pos ? POS_LABELS[t.pos].hu : undefined),
+              cefr: t.cefr ?? sentence.cefr,
+              targetTokenIds: [t.id, ...(t.linkedTokenIds ?? [])],
+              explanation: noteParts.join(' · '),
+              pattern:
+                t.morphemes && t.morphemes.length > 1
+                  ? t.morphemes.map((m) => m.form).join(' + ')
+                  : undefined,
+            });
+            if (out.length >= 5) break;
+          }
+          return out;
+        })();
+  const activeGrammar = displayGrammarPoints.find((g) => g.id === focusedGrammarId);
   const cefrCol = CEFR_COLORS[sentence.cefr];
 
   const activeLemma = (activeToken?.lemma ?? activeToken?.surface ?? '').toLowerCase().trim();
@@ -124,43 +166,6 @@ export const MegGrammarSheet: React.FC = () => {
                 })}
               </div>
 
-              {/* Natural Translation */}
-              <div
-                style={{
-                  padding: '9px 11px',
-                  borderRadius: 9,
-                  background: '#FFFDF8',
-                  border: '1.5px solid #D6C5A1',
-                }}
-              >
-                <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#5C4838', fontWeight: 700 }}>
-                  Természetes fordítás · Natural English
-                  {sentence.register && sentence.register !== 'neutral' && (
-                    <span style={{ marginLeft: 8, color: '#2F7282' }}>
-                      [{sentence.register === 'tegezes' ? 'tegezés · informal' : sentence.register === 'magazas' ? 'magázás · formal' : '1848 korhű'}]
-                    </span>
-                  )}
-                </div>
-                <div style={{ fontSize: '0.96rem', fontWeight: 700, marginTop: 3 }}>
-                  {sentence.naturalTranslation}
-                </div>
-              </div>
-
-              {/* Interlinear Literal Gloss */}
-              <div>
-                <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#5C4838', fontWeight: 700, marginBottom: 4 }}>
-                  Szó szerinti szerkezet · Word-by-word
-                </div>
-                <div className="interlinear-row">
-                  {wordTokens.map((tok) => (
-                    <div key={tok.id} className="interlinear-pair">
-                      <span className="interlinear-hu">{tok.surface}</span>
-                      <span className="interlinear-en">{tok.literalSlot ?? tok.gloss}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
               {/* Focused Token Morpheme Spotlight */}
               {activeToken && !activeToken.isPunctuation && (
                 <div
@@ -230,6 +235,43 @@ export const MegGrammarSheet: React.FC = () => {
                   )}
                 </div>
               )}
+
+              {/* Natural Translation */}
+              <div
+                style={{
+                  padding: '9px 11px',
+                  borderRadius: 9,
+                  background: '#FFFDF8',
+                  border: '1.5px solid #D6C5A1',
+                }}
+              >
+                <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#5C4838', fontWeight: 700 }}>
+                  Természetes fordítás · Natural English
+                  {sentence.register && sentence.register !== 'neutral' && (
+                    <span style={{ marginLeft: 8, color: '#2F7282' }}>
+                      [{sentence.register === 'tegezes' ? 'tegezés · informal' : sentence.register === 'magazas' ? 'magázás · formal' : '1848 korhű'}]
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: '0.96rem', fontWeight: 700, marginTop: 3 }}>
+                  {sentence.naturalTranslation}
+                </div>
+              </div>
+
+              {/* Interlinear Literal Gloss */}
+              <div>
+                <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#5C4838', fontWeight: 700, marginBottom: 4 }}>
+                  Szó szerinti szerkezet · Word-by-word
+                </div>
+                <div className="interlinear-row">
+                  {wordTokens.map((tok) => (
+                    <div key={tok.id} className="interlinear-pair">
+                      <span className="interlinear-hu">{tok.surface}</span>
+                      <span className="interlinear-en">{tok.literalSlot ?? tok.gloss}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* Right column: Grammar Cards & Historical Note */}
@@ -244,15 +286,15 @@ export const MegGrammarSheet: React.FC = () => {
                   paddingRight: 6,
                 }}
               >
-                Nyelvtani magyarázat · Grammar Highlights ({sentence.grammarPoints.length})
+                Nyelvtani magyarázat · Grammar Highlights ({displayGrammarPoints.length})
               </div>
 
-              {sentence.grammarPoints.length === 0 ? (
+              {displayGrammarPoints.length === 0 ? (
                 <div style={{ fontSize: '0.84rem', color: '#5C4838', fontStyle: 'italic' }}>
                   Tap any word chip on the left to explore its morphemes and case endings.
                 </div>
               ) : (
-                sentence.grammarPoints.map((point) => {
+                displayGrammarPoints.map((point) => {
                   const active =
                     focusedGrammarId === point.id ||
                     (activeToken && point.targetTokenIds.includes(activeToken.id));

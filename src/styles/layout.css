@@ -36,6 +36,13 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.cmd-btn:disabled {
+  opacity: 0.78;
+  color: #3D261A;
+  background: linear-gradient(180deg, #D0C4AC 0%, #B7A88C 100%);
+  border-color: rgba(112, 66, 45, 0.55);
+}
+
 /* Tricolor accent rule */
 .tricolor-rule {
   height: 3px;
@@ -161,7 +168,8 @@ button:disabled {
 
 @media (max-width: 460px) {
   .hud-pill-btn {
-    min-width: 36px;
+    min-width: 39px;
+    height: 42px;
     padding: 0 6px;
   }
 }
@@ -629,6 +637,24 @@ button:disabled {
   border-top: 2px solid var(--brass-gold);
 }
 
+.explore-deck--compact {
+  min-height: 56px;
+  padding: 6px 20px;
+  gap: 14px;
+}
+
+.explore-deck--compact .explore-info-mid {
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 12px;
+}
+
+.explore-deck--compact .action-pad {
+  flex-direction: row;
+  align-items: center;
+}
+
 .dpad {
   position: relative;
   width: 132px;
@@ -859,7 +885,7 @@ button:disabled {
   .action-small-btn {
     flex: 1 1 0;
     min-width: 0;
-    min-height: 36px;
+    min-height: 40px;
     padding: 5px 5px;
     font-size: 0.68rem;
   }
@@ -1579,6 +1605,12 @@ button:disabled {
   border-radius: 4px;
   background: var(--mahogany-deep);
   color: var(--brass-bright);
+}
+
+.skill-cost--free {
+  background: #FEF3C7;
+  color: #78350F;
+  border: 1px solid #C89A42;
 }
 
 .skill-desc {
@@ -2529,6 +2561,34 @@ button:disabled {
    Compact Phone Landscape Combat (e.g. Pixel 6 915x412)
    ================================ */
 @media (min-width: 640px) and (orientation: landscape) and (max-height: 539px) {
+  .explore-deck {
+    min-height: 52px;
+    padding: 4px 12px;
+    gap: 10px;
+  }
+
+  .explore-deck .dpad {
+    width: 96px;
+    height: 96px;
+  }
+
+  .explore-deck .dpad-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 0.85rem;
+  }
+
+  .explore-deck .dpad-up { top: 2px; left: 32px; }
+  .explore-deck .dpad-down { bottom: 2px; left: 32px; }
+  .explore-deck .dpad-left { top: 32px; left: 2px; }
+  .explore-deck .dpad-right { top: 32px; right: 2px; }
+  .explore-deck .dpad-center { top: 36px; left: 36px; width: 24px; height: 24px; }
+
+  .explore-deck .action-circle {
+    width: 52px;
+    height: 52px;
+  }
+
   .combat-main-split {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 280px;
@@ -2675,6 +2735,10 @@ button:disabled {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 8px;
     gap: 6px;
+  }
+
+  .combat-right-rail .party-strip--five > .party-card:last-child {
+    grid-column: 1 / -1;
   }
 
   .combat-right-rail .party-card-portrait {

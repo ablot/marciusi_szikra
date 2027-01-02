@@ -63,6 +63,13 @@ export const TaskaModal: React.FC<TaskaModalProps> = ({ open, onClose }) => {
   const totalBagCount = BAG_ITEMS.reduce((sum, it) => sum + (activeInventory[it.id] ?? 0), 0);
   const trays = [snap.flags.tray1, snap.flags.tray2, snap.flags.tray3].filter(Boolean).length;
   const keyItems: string[] = [];
+  const kokardaGiven =
+    Number(Boolean(snap.flags.sq_kokarda_student1)) +
+    Number(Boolean(snap.flags.sq_kokarda_student2)) +
+    Number(Boolean(snap.flags.sq_kokarda_student3));
+  if (snap.flags.sq_kokarda_started && !snap.flags.sq_kokarda_rewarded && kokardaGiven < 3) {
+    keyItems.push(`🎗️ Kokárdák (${3 - kokardaGiven}/3 maradt · Belváros & Egyetem diákjainak)`);
+  }
   if (snap.flags.got_roza_script && !snap.flags.recruited_roza) {
     keyItems.push('🎭 Bánk bán szerepkönyv (Belváros — Róza)');
   }

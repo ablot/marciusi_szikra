@@ -221,6 +221,17 @@ export function findWalkPath(mapId: MapId, sx: number, sy: number, tx: number, t
     if (ch === '#' || ch === 'w' || ch === 't' || ch === 'p') return true;
     if (x === tx && y === ty) return false;
     if (map.npcs.some((n) => (!n.visible || n.visible(state.flags)) && n.x === x && n.y === y)) return true;
+    if (
+      map.interactables.some(
+        (i) =>
+          (i.kind === 'board' || i.kind === 'chest' || i.kind === 'poster') &&
+          (!i.visible || i.visible(state.flags)) &&
+          i.x === x &&
+          i.y === y
+      )
+    ) {
+      return true;
+    }
     return false;
   };
   const q: Array<{ x: number; y: number }> = [{ x: sx, y: sy }];
@@ -499,7 +510,37 @@ export const gameStore = {
     if (state.mode !== 'explore' || state.activeDialogue) return;
     const map = MAPS[state.mapId];
     if (!map) return;
-    const target = getFacingTarget(map, state.playerX, state.playerY, state.playerFacing, state.flags);
+    let target = getFacingTarget(map, state.playerX, state.playerY, state.playerFacing, state.flags);
+    if (!target) {
+      // Auto-face forgivingly toward an adjacent NPC (preferring quest markers) or interactable
+      const dirs: Array<[SpriteDir, number, number]> = [
+        ['N', 0, -1],
+        ['S', 0, 1],
+        ['W', -1, 0],
+        ['E', 1, 0],
+      ];
+      let best: { dir: SpriteDir; target: NonNullable<FacingTarget>; prio: number } | null = null;
+      for (const [dir, dx, dy] of dirs) {
+        const fx = state.playerX + dx;
+        const fy = state.playerY + dy;
+        const npc = map.npcs.find((n) => (!n.visible || n.visible(state.flags)) && n.x === fx && n.y === fy);
+        if (npc) {
+          const prio = npc.hasMarker?.(state.flags) ? 3 : 2;
+          if (!best || prio > best.prio) {
+            best = { dir, target: { kind: 'npc', npc, x: fx, y: fy }, prio };
+          }
+          continue;
+        }
+        const inter = map.interactables.find((i) => (!i.visible || i.visible(state.flags)) && i.x === fx && i.y === fy);
+        if (inter && (!best || 1 > best.prio)) {
+          best = { dir, target: { kind: 'interactable', inter, x: fx, y: fy }, prio: 1 };
+        }
+      }
+      if (best) {
+        setState({ playerFacing: best.dir });
+        target = best.target;
+      }
+    }
     if (!target) return;
     if (target.kind === 'npc') {
       this.interactNpc(target.npc.id);

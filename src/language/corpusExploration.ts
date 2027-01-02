@@ -62,16 +62,16 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
   'exp.pilvax.secret_manifesto': hu(
     'exp.pilvax.secret_manifesto',
     'A2',
-    'Találtam egy titkos lapot az asztal alatt! Petőfi egyik régi verse!',
-    'I found a secret sheet under the table! One of Petőfi\'s old poems!',
+    'Találtam egy titkos lapot az asztal alatt! Az egyik régi versem!',
+    "I found a secret sheet under the table! One of my old poems!",
     {
       lapot: { lemma: 'lap', pos: 'noun', gloss: 'sheet / page (acc.)', m: [['lap', 'stem', 'sheet'], ['-ot', 'case', 'acc.']] },
       asztal: { lemma: 'asztal', pos: 'noun', gloss: 'table' },
-      verse: { lemma: 'vers', pos: 'noun', gloss: 'his poem', m: [['vers', 'stem', 'poem'], ['-e', 'possessive', 'his/her']] },
+      versem: { lemma: 'vers', pos: 'noun', gloss: 'my poem', m: [['vers', 'stem', 'poem'], ['-em', 'possessive', 'my']] },
     },
     {
       kind: 'sign',
-      grammar: [gp('g1', 'possessive', 'Possession: Petőfi verse', 'A2', ['t9', 't12'], 'Hungarian marks the possessed noun with -e: Petőfi verse ("Petőfi\'s poem").')],
+      grammar: [gp('g1', 'possessive', 'Possession: versem (my poem)', 'A2', ['t12'], 'Attach -em to front-vowel nouns for "my": vers → versem ("my poem").')],
     }
   ),
 
@@ -279,6 +279,19 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
       küldött: { lemma: 'küld', pos: 'verb', gloss: 'sent' },
       tiszta: { lemma: 'tiszta', pos: 'adj', gloss: 'clean' },
       laborból: { lemma: 'labor', pos: 'noun', gloss: 'from the lab', m: [['labor', 'stem', 'lab'], ['-ból', 'case', 'out of']] },
+    }
+  ),
+
+  'exp.egyetem.student_law_kokarda': hu(
+    'exp.egyetem.student_law_kokarda',
+    'A1',
+    'Ez a kokárda gyönyörű! A joghallgatók is veletek tartanak!',
+    'This cockade is beautiful! The law students are standing with you too!',
+    {
+      gyönyörű: { lemma: 'gyönyörű', pos: 'adj', gloss: 'beautiful' },
+      joghallgatók: { lemma: 'joghallgató', pos: 'noun', gloss: 'law students', m: [['jog', 'stem', 'law'], ['hallgató', 'stem', 'student'], ['-k', 'plural', 'pl.']] },
+      veletek: { lemma: 'ti', pos: 'pron', gloss: 'with you (pl.)', m: [['vel-', 'stem', 'with'], ['-etek', 'person-agreement', '2pl']] },
+      tartanak: { lemma: 'tart', pos: 'verb', gloss: 'stand / go (with)', m: [['tart', 'stem', 'hold/go'], ['-anak', 'person-agreement', '3pl']] },
     }
   ),
 

@@ -594,4 +594,30 @@ describe('Trails-in-the-Sky Tactical Combat Engine', () => {
     expect(roza.cp).toBe(30); // 60 - 30 cost, no self +10 refund
     expect(five.units.petofi.cp).toBe(50); // ally gets +10 CP
   });
+
+  it('logs enemy movement when an enemy repositions before acting', () => {
+    const state = createBattleState(ENCOUNTERS.egyetem_tutorial);
+    const enemy = Object.values(state.units).find((u) => u.faction === 'enemy')!;
+    const startCoord = { ...enemy.coord };
+    // Place hero far enough that enemy must move closer before acting
+    state.units.petofi.coord = { col: 0, row: 0 };
+    state.units.julia.coord = { col: 0, row: 5 };
+    enemy.coord = { col: 6, row: 2 };
+    enemy.ep = 0;
+    enemy.cp = 0;
+    enemy.at = 0;
+    state.activeUnitId = enemy.id;
+    state.phase = 'ENEMY_THINKING';
+
+    resolveEnemyTurn(state);
+    if (enemy.coord.col !== startCoord.col || enemy.coord.row !== startCoord.row) {
+      expect(
+        state.log.some(
+          (l) =>
+            l.actorId === enemy.id &&
+            (l.text.includes('lépett') || l.text.includes('közelebb lép'))
+        )
+      ).toBe(true);
+    }
+  });
 });

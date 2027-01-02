@@ -1111,8 +1111,10 @@ export function resolveEnemyTurn(state: BattleState): void {
     actor.cp = Math.min(200, actor.cp + 15);
   }
 
+  const prevCoord = { ...actor.coord };
   const decision = chooseEnemyAction(state, actor);
   actor.coord = { ...decision.moveCoord };
+  const enemyMoved = !sameCoord(prevCoord, actor.coord);
 
   if (decision.skillId === 'wait') {
     actor.guarding = true;
@@ -1122,6 +1124,16 @@ export function resolveEnemyTurn(state: BattleState): void {
     actor.at = computeATDelay(18, spd);
     advanceToNextTurn(state);
     return;
+  }
+
+  if (enemyMoved) {
+    const destType = state.grid.tiles[actor.coord.row][actor.coord.col].type;
+    addLog(
+      state,
+      'system',
+      `${actor.nameHu} ${destType === 'cover' ? 'fedezékbe lépett.' : 'új pozícióba lépett.'}`,
+      { actorId: actor.id }
+    );
   }
 
   const skill = SKILLS[decision.skillId] ?? SKILLS.basic_attack;

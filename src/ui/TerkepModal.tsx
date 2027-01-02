@@ -44,7 +44,10 @@ export const TerkepModal: React.FC<TerkepModalProps> = ({ open, onClose }) => {
   useEffect(() => {
     if (open) {
       setSelectedId(snap.mapId);
-      setRegion('all');
+      const isNarrow = typeof window !== 'undefined' && window.innerWidth < 520;
+      setRegion(
+        isNarrow ? (snap.mapId === 'buda_var' || snap.mapId === 'hajohid' ? 'buda' : 'pest') : 'all'
+      );
     }
   }, [open, snap.mapId]);
 

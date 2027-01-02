@@ -18,9 +18,9 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ open, onClose }) => 
           <button type="button" className="hud-pill-btn" onClick={onClose} aria-label="Bezárás">✕</button>
         </div>
 
-        <div className="sheet-body" style={{ fontSize: '0.84rem', lineHeight: 1.5, color: '#231710' }}>
+        <div className="sheet-body" style={{ fontSize: '0.82rem', lineHeight: 1.44, color: '#231710', gap: 8 }}>
           <section>
-            <h3 style={{ margin: '0 0 4px', fontSize: '0.92rem', color: '#8B1E2E' }}>Tereptextúrák (CC0 1.0)</h3>
+            <h3 style={{ margin: '0 0 3px', fontSize: '0.9rem', color: '#8B1E2E' }}>Tereptextúrák (CC0 1.0)</h3>
             <p style={{ margin: 0 }}>
               A macskakő, mészkőlap, fa padló, tégla, vakolat, bársony és sár felületek a{' '}
               <strong>Poly Haven</strong> és az <strong>ambientCG</strong> nyílt, közkincsű (CC0 1.0) gyűjteményeiből származnak.
@@ -28,7 +28,7 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ open, onClose }) => 
           </section>
 
           <section>
-            <h3 style={{ margin: '8px 0 4px', fontSize: '0.92rem', color: '#8B1E2E' }}>
+            <h3 style={{ margin: '2px 0 3px', fontSize: '0.9rem', color: '#8B1E2E' }}>
               Karakter- és környezeti elemek (CC-BY-SA 3.0 / 4.0)
             </h3>
             <p style={{ margin: 0 }}>
@@ -37,13 +37,13 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ open, onClose }) => 
               Tuomo Untinen, William.Thompsonj és közreműködőik) anyagaira épülnek, 1848-as színpalettára hangolva és
               kokárdával kiegészítve. A módosított lapok a <strong>CC-BY-SA 3.0 / 4.0</strong> licenc alá tartoznak.
             </p>
-            <p style={{ margin: '6px 0 0', fontSize: '0.78rem', color: '#5C4838' }}>
-              Részletes lista: <code>./CREDITS.md</code> és <code>./assets/licenses/LPC_CREDITS.csv</code>
+            <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: '#5C4838' }}>
+              A teljes közreműködői névsor a játék nyílt forrású dokumentációjában érhető el.
             </p>
           </section>
 
           <section>
-            <h3 style={{ margin: '8px 0 4px', fontSize: '0.92rem', color: '#8B1E2E' }}>1848-as portrék és hátterek</h3>
+            <h3 style={{ margin: '2px 0 3px', fontSize: '0.9rem', color: '#8B1E2E' }}>1848-as portrék és hátterek</h3>
             <p style={{ margin: 0 }}>
               A főszereplők és történelmi alakok arcképei korabeli közkincsű ábrázolások (Barabás Miklós, Orlai Petrics
               Soma, Szerelmey Miklós, Johann Baptist Clarot litográfiái és az 1845-ös Petőfi-dagerrotípia) nyomán készültek.
@@ -53,7 +53,7 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ open, onClose }) => 
           </section>
 
           <section>
-            <h3 style={{ margin: '8px 0 4px', fontSize: '0.92rem', color: '#8B1E2E' }}>Zene (Közkincs + GeneralUser GS)</h3>
+            <h3 style={{ margin: '2px 0 3px', fontSize: '0.9rem', color: '#8B1E2E' }}>Zene (Közkincs + GeneralUser GS)</h3>
             <p style={{ margin: 0 }}>
               1848-as magyar dallamok (<em>Kossuth Lajos azt üzente</em>, <em>Rákóczi-induló</em>,{' '}
               <em>A csitári hegyek alatt</em>, verbunkos) saját hangszerelései, a{' '}
@@ -62,11 +62,11 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ open, onClose }) => 
           </section>
 
           <section>
-            <h3 style={{ margin: '8px 0 4px', fontSize: '0.92rem', color: '#8B1E2E' }}>Betűtípusok (SIL OFL 1.1)</h3>
+            <h3 style={{ margin: '2px 0 3px', fontSize: '0.9rem', color: '#8B1E2E' }}>Betűtípusok (SIL OFL 1.1)</h3>
             <p style={{ margin: 0 }}>EB Garamond, Noto Sans és JetBrains Mono (magyar ékezetekkel).</p>
           </section>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
             <button type="button" className="hu-meg-btn" onClick={onClose}>
               Rendben
             </button>

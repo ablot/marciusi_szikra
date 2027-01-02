@@ -294,13 +294,14 @@ export const MAPS: Record<string, MapDef> = {
       {
         id: 'polgar_belvaros',
         nameHu: 'Polgárasszony',
-        portraitId: 'citizen',
+        portraitId: 'kofa',
+        spriteKey: 'kofa',
         color: '#6B7280',
         x: 9,
         y: 5,
         dialogue: () => ({
           lines: [
-            { sentenceId: 'exp.belvaros.polgarasszony', speaker: 'Polgárasszony', portraitId: 'citizen', emotion: 'happy' },
+            { sentenceId: 'exp.belvaros.polgarasszony', speaker: 'Polgárasszony', portraitId: 'kofa', emotion: 'happy' },
           ],
         }),
       },
@@ -423,7 +424,7 @@ export const MAPS: Record<string, MapDef> = {
         onInspect: (f) => ({
           setFlag: 'board1',
           toastHu: f.board1 ? undefined : 'Titkos nyom (1/3)',
-          lines: [{ sentenceId: 'exp.belvaros.board1', speaker: 'Hirdetőtábla', portraitId: 'censor', emotion: 'neutral' }],
+          lines: [{ sentenceId: 'exp.belvaros.board1', speaker: 'Hirdetőtábla', portraitId: 'placard', emotion: 'neutral' }],
         }),
       },
       {
@@ -446,7 +447,7 @@ export const MAPS: Record<string, MapDef> = {
         x: 9,
         y: 9,
         onInspect: () => ({
-          lines: [{ sentenceId: 'exp.belvaros.varoshaza', speaker: 'Pesti Városháza', portraitId: 'citizen', emotion: 'happy' }],
+          lines: [{ sentenceId: 'exp.belvaros.varoshaza', speaker: 'Pesti Városháza', portraitId: 'placard', emotion: 'happy' }],
         }),
       },
       {
@@ -538,7 +539,7 @@ export const MAPS: Record<string, MapDef> = {
             grantItem: r.grantItem,
             grantPartyBonus: r.grantPartyBonus,
             toastHu: r.toastHu,
-            lines: [{ sentenceId: r.completed ? 'exp.egyetem.student3_kokarda' : 'dlg.ch1.sq_kokarda_student', speaker: 'Joghallgató', portraitId: 'student', emotion: 'happy' }],
+            lines: [{ sentenceId: r.completed ? 'exp.egyetem.student3_kokarda' : 'exp.egyetem.student_law_kokarda', speaker: 'Joghallgató', portraitId: 'student', emotion: 'happy' }],
           };
         },
       },
@@ -577,7 +578,8 @@ export const MAPS: Record<string, MapDef> = {
       {
         id: 'med_egyetem',
         nameHu: 'Gyógyszerész-diák',
-        portraitId: 'irinyi',
+        portraitId: 'student',
+        spriteKey: 'student',
         color: '#0F766E',
         x: 12,
         y: 8,
@@ -586,7 +588,7 @@ export const MAPS: Record<string, MapDef> = {
         dialogue: (f) => ({
           setFlag: 'got_tube',
           toastHu: f.got_tube ? undefined : 'Üvegcső megszerezve! (1/2)',
-          lines: [{ sentenceId: 'exp.egyetem.med_student', speaker: 'Gyógyszerész-diák', portraitId: 'irinyi', emotion: 'happy' }],
+          lines: [{ sentenceId: 'exp.egyetem.med_student', speaker: 'Gyógyszerész-diák', portraitId: 'student', emotion: 'happy' }],
         }),
       },
       {
@@ -619,7 +621,7 @@ export const MAPS: Record<string, MapDef> = {
         onInspect: (f) => ({
           setFlag: 'board2',
           toastHu: f.board2 ? undefined : 'Titkos nyom (2/3)',
-          lines: [{ sentenceId: 'exp.egyetem.board2', speaker: 'Hirdetőtábla', portraitId: 'censor', emotion: 'neutral' }],
+          lines: [{ sentenceId: 'exp.egyetem.board2', speaker: 'Hirdetőtábla', portraitId: 'placard', emotion: 'neutral' }],
         }),
       },
       {
@@ -637,7 +639,7 @@ export const MAPS: Record<string, MapDef> = {
       },
       {
         id: 'secret_egyetem_bench',
-        kind: 'poster',
+        kind: 'sparkle',
         labelHu: 'Kiáltvány',
         x: 13,
         y: 1,
@@ -745,12 +747,12 @@ export const MAPS: Record<string, MapDef> = {
       {
         id: 'typesetter_nyomda',
         nameHu: 'Öreg betűszedő',
-        portraitId: 'waiter',
+        portraitId: 'landerer',
         color: '#5C4838',
         x: 11,
         y: 5,
         dialogue: () => ({
-          lines: [{ sentenceId: 'exp.nyomda.typesetter', speaker: 'Betűszedő', portraitId: 'waiter', emotion: 'happy' }],
+          lines: [{ sentenceId: 'exp.nyomda.typesetter', speaker: 'Betűszedő', portraitId: 'landerer', emotion: 'happy' }],
         }),
       },
       {
@@ -811,7 +813,7 @@ export const MAPS: Record<string, MapDef> = {
           discoverSecretId: f.secret_nyomda_ink ? undefined : 'secret_nyomda_ink',
           grantPartyBonus: f.secret_nyomda_ink ? undefined : { ats: 4 },
           toastHu: f.secret_nyomda_ink ? undefined : 'Rejtett kincs! +4 ATS',
-          lines: [{ sentenceId: 'exp.nyomda.secret_ink', speaker: 'Tintatartó', portraitId: 'jokai', emotion: 'happy' }],
+          lines: [{ sentenceId: 'exp.nyomda.secret_ink', speaker: 'Tintatartó', portraitId: 'placard', emotion: 'happy' }],
         }),
       },
     ],
@@ -928,7 +930,7 @@ export const MAPS: Record<string, MapDef> = {
         onInspect: (f) => ({
           setFlag: 'board3',
           toastHu: f.board3 ? undefined : 'Titkos nyom (3/3)! Menj a belvárosi sikátorba!',
-          lines: [{ sentenceId: 'exp.hajohid.board3', speaker: 'Hirdetőtábla', portraitId: 'censor', emotion: 'neutral' }],
+          lines: [{ sentenceId: 'exp.hajohid.board3', speaker: 'Hirdetőtábla', portraitId: 'placard', emotion: 'neutral' }],
         }),
       },
     ],

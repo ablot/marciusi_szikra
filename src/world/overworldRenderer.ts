@@ -174,28 +174,39 @@ export function renderOverworld(
         ctx.fillStyle = 'rgba(20, 48, 60, 0.38)';
         ctx.fillRect(px + 10 - wave * 4, py + tileSize * 0.72, tileSize * 0.38, 2);
       } else if (ch === 'p') {
-        // Unfinished Chain Bridge (Lánchíd) limestone river pier in Danube water!
+        // Unfinished Chain Bridge (Lánchíd) cut-stone masonry river pier in Danube water
         const wave = Math.sin(timeSec * 2.2 + x * 0.9 + y * 0.5) * 0.5 + 0.5;
         ctx.fillStyle = wave > 0.55 ? PALETTE.danubeTeal : PALETTE.danubeDeep;
         ctx.fillRect(px, py, tileSize, tileSize);
-        ctx.fillStyle = 'rgba(20, 48, 60, 0.45)';
+        ctx.fillStyle = 'rgba(20, 48, 60, 0.48)';
         ctx.beginPath();
-        ctx.ellipse(px + tileSize * 0.5, py + tileSize * 0.84, tileSize * 0.44, tileSize * 0.16, 0, 0, Math.PI * 2);
+        ctx.ellipse(px + tileSize * 0.5, py + tileSize * 0.85, tileSize * 0.44, tileSize * 0.14, 0, 0, Math.PI * 2);
         ctx.fill();
+        // Cut-stone pier base + twin buttress cap
+        const bx = px + tileSize * 0.16;
+        const by = py + tileSize * 0.18;
+        const bw = tileSize * 0.68;
+        const bh = tileSize * 0.64;
         ctx.fillStyle = '#B8B0A0';
         ctx.strokeStyle = '#3B342C';
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(px + tileSize * 0.14, py + tileSize * 0.14, tileSize * 0.72, tileSize * 0.70);
-        ctx.strokeRect(px + tileSize * 0.14, py + tileSize * 0.14, tileSize * 0.72, tileSize * 0.70);
-        // Wooden 1848 construction scaffolding
-        ctx.strokeStyle = '#6E4B2D';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeRect(bx, by, bw, bh);
+        // Horizontal limestone masonry courses
+        ctx.strokeStyle = 'rgba(59, 52, 44, 0.35)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(px + tileSize * 0.2, py + tileSize * 0.22);
-        ctx.lineTo(px + tileSize * 0.8, py + tileSize * 0.76);
-        ctx.moveTo(px + tileSize * 0.8, py + tileSize * 0.22);
-        ctx.lineTo(px + tileSize * 0.2, py + tileSize * 0.76);
+        ctx.moveTo(bx, by + bh * 0.34);
+        ctx.lineTo(bx + bw, by + bh * 0.34);
+        ctx.moveTo(bx, by + bh * 0.68);
+        ctx.lineTo(bx + bw, by + bh * 0.68);
         ctx.stroke();
+        // Raised twin top cap highlighting unfinished Chain Bridge tower base
+        ctx.fillStyle = '#D5CEC0';
+        ctx.fillRect(bx + 2, by + 2, bw - 4, bh * 0.28);
+        ctx.fillStyle = '#8F8778';
+        ctx.fillRect(bx + bw * 0.12, by + bh * 0.08, bw * 0.24, bh * 0.16);
+        ctx.fillRect(bx + bw * 0.64, by + bh * 0.08, bw * 0.24, bh * 0.16);
       } else if (ch === 's') {
         // Buda Castle stone hill steps leading west up Várhegy
         const drewFloor = drawAtlasTile(ctx, 'terrain', `flagstone_buda_${variant}`, px, py, tileSize, tileSize, true);
@@ -277,7 +288,24 @@ export function renderOverworld(
       const px = ox + x * tileSize;
       const py = oy + y * tileSize;
       if (map.id === 'nyomda' && x === 7 && y === 3) continue; // covered by 2x2 Stanhope press
-      const drew = drawAtlasTile(ctx, 'props', getPropKey(map.id, x, y), px, py, tileSize, tileSize, true);
+      const propKey = getPropKey(map.id, x, y);
+      if (propKey === 'tree' && (map.id === 'muzeum' || map.id === 'hajohid')) {
+        // Soft mossy garden/earth bed so trees sit naturally instead of bare stone
+        ctx.save();
+        ctx.fillStyle = '#3B5233';
+        ctx.strokeStyle = '#5B4B39';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(px + 3, py + tileSize * 0.46, tileSize - 6, tileSize * 0.48, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#4F6E42';
+        ctx.beginPath();
+        ctx.ellipse(px + tileSize * 0.5, py + tileSize * 0.68, tileSize * 0.34, tileSize * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      const drew = drawAtlasTile(ctx, 'props', propKey, px, py, tileSize, tileSize, true);
       if (!drew) {
         ctx.fillStyle = 'rgba(0,0,0,0.32)';
         ctx.beginPath();
@@ -294,8 +322,9 @@ export function renderOverworld(
     }
   }
 
-  // Layer 2b: Warp indicators
+  // Layer 2b: Warp indicators + directional destination signposts
   const pulse = Math.sin(timeSec * 4) * 0.2 + 0.65;
+  const warpGroups = new Map<string, { sumX: number; sumY: number; count: number; edge: 'N' | 'S' | 'W' | 'E'; label: string; locked: boolean }>();
   for (const w of map.warps) {
     const px = ox + w.x * tileSize;
     const py = oy + w.y * tileSize;
@@ -304,6 +333,59 @@ export function renderOverworld(
     ctx.strokeStyle = PALETTE.brassBright;
     ctx.lineWidth = 2;
     ctx.strokeRect(px + 3, py + 3, tileSize - 6, tileSize - 6);
+
+    const edge: 'N' | 'S' | 'W' | 'E' =
+      w.y === 0 ? 'N' :
+      w.y === map.height - 1 ? 'S' :
+      w.x === 0 ? 'W' : 'E';
+    const gk = `${edge}:${w.targetMap}`;
+    const shortLabel =
+      w.targetMap === 'pilvax' ? 'Pilvax' :
+      w.targetMap === 'belvaros' ? 'Belváros' :
+      w.targetMap === 'egyetem' ? 'Egyetem tér' :
+      w.targetMap === 'nyomda' ? 'Nyomda' :
+      w.targetMap === 'muzeum' ? 'Múzeumkert' :
+      w.targetMap === 'hajohid' ? 'Hajóhíd' :
+      w.targetMap === 'buda_var' ? 'Budai Vár' :
+      w.targetMap === 'szinhaz' ? 'Színház' : w.labelHu;
+    const locked = Boolean(w.requiresFlag && !flags[w.requiresFlag]);
+    const existing = warpGroups.get(gk);
+    if (existing) {
+      existing.sumX += w.x;
+      existing.sumY += w.y;
+      existing.count += 1;
+      existing.locked = existing.locked && locked;
+    } else {
+      warpGroups.set(gk, { sumX: w.x, sumY: w.y, count: 1, edge, label: shortLabel, locked });
+    }
+  }
+  if (warpGroups.size > 0) {
+    ctx.save();
+    ctx.font = '700 10px "Noto Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const g of warpGroups.values()) {
+      const arrow = g.edge === 'N' ? '↑' : g.edge === 'S' ? '↓' : g.edge === 'W' ? '←' : '→';
+      const txt = `${g.locked ? '🔒 ' : ''}${arrow} ${g.label}`;
+      const cx = ox + (g.sumX / g.count + 0.5) * tileSize;
+      const cy = oy + (g.sumY / g.count + 0.5) * tileSize;
+      const tw = ctx.measureText(txt).width + 12;
+      const th = 18;
+      const rawX = g.edge === 'W' ? cx + tileSize * 0.25 : g.edge === 'E' ? cx - tw - tileSize * 0.25 : cx - tw / 2;
+      const rawY = g.edge === 'N' ? cy + tileSize * 0.3 : g.edge === 'S' ? cy - th - tileSize * 0.3 : cy - th / 2;
+      const bx = Math.max(4, Math.min(width - tw - 4, rawX));
+      const by = Math.max(36, Math.min(height - th - 4, rawY));
+      ctx.fillStyle = g.locked ? 'rgba(42, 24, 24, 0.88)' : 'rgba(26, 16, 10, 0.88)';
+      ctx.strokeStyle = g.locked ? 'rgba(205, 42, 62, 0.72)' : 'rgba(240, 202, 114, 0.78)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, tw, th, 99);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = g.locked ? '#FCA5A5' : '#FDE68A';
+      ctx.fillText(txt, bx + tw / 2, by + th / 2 + 0.5);
+    }
+    ctx.restore();
   }
 
   // Decorative gas lamps along key corners
@@ -491,6 +573,13 @@ export function renderOverworld(
     }
   };
 
+  const formatNpcPlate = (nameHu: string): string => {
+    if (nameHu === 'Hauptmann von Krenn') return 'Von Krenn';
+    if (nameHu === 'Öreg betűszedő') return 'Betűszedő';
+    if (nameHu.length <= 14) return nameHu;
+    return nameHu.split(' ')[0];
+  };
+
   for (const npc of map.npcs) {
     if (npc.visible && !npc.visible(flags)) continue;
     entities.push({
@@ -498,7 +587,7 @@ export function renderOverworld(
       cy: npc.y,
       spriteKey: npc.spriteKey ?? npc.portraitId,
       color: npc.color,
-      label: npc.nameHu.split(' ')[0],
+      label: formatNpcPlate(npc.nameHu),
       isPlayer: false,
       marker: Boolean(npc.hasMarker?.(flags)),
       markerColor: npc.markerColor ?? 'gold',
@@ -641,7 +730,12 @@ export function renderOverworld(
     const pillBob = Math.sin(timeSec * 5) * 1.6;
     const rawPillX = tx + tileSize * 0.5 - pillW * 0.5;
     const pillX = Math.max(6, Math.min(width - pillW - 6, rawPillX));
-    const headOffset = facingTarget.kind === 'npc' ? tileSize * 0.62 : tileSize * 0.36;
+    const hasActiveMarker =
+      facingTarget.kind === 'npc' && Boolean(facingTarget.npc.hasMarker?.(flags));
+    const headOffset =
+      facingTarget.kind === 'npc'
+        ? tileSize * (hasActiveMarker ? 0.94 : 0.62)
+        : tileSize * 0.36;
     const pillY = Math.max(8, ty - headOffset + pillBob);
 
     ctx.fillStyle = 'rgba(34, 19, 13, 0.94)';

@@ -111,7 +111,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
     enemies: [
       { unitDefId: 'krenn', coord: { col: 5, row: 2 } },
       { unitDefId: 'grenadier', coord: { col: 6, row: 1 } },
-      { unitDefId: 'grenadier', coord: { col: 6, row: 3 } },
+      { unitDefId: 'spicli', coord: { col: 6, row: 3 } },
       { unitDefId: 'cenzor', coord: { col: 7, row: 4 } },
     ],
     introBarkId: 'bark.ch4.petofi_finale',

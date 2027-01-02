@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '@/language/LanguageContext';
 import { gameStore, useGameStore } from '@/state/gameStore';
 import { loadFromSlot } from '@/state/saveManager';
 import { CreditsModal } from './CreditsModal';
@@ -11,9 +12,11 @@ interface SaveLoadModalProps {
 
 export const SaveLoadModal: React.FC<SaveLoadModalProps> = ({ open, onClose }) => {
   const snap = useGameStore();
+  const { learner, updateSettings } = useLanguage();
   const [showCredits, setShowCredits] = useState(false);
   useEscapeToClose(open, onClose, showCredits);
   if (!open) return null;
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
 
   const hasTopReturnToTitle =
     snap.mode === 'combat' && snap.isPracticeBattle && snap.practiceReturnMode === 'title';
@@ -117,6 +120,38 @@ export const SaveLoadModal: React.FC<SaveLoadModalProps> = ({ open, onClose }) =
               </div>
             );
           })}
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              padding: '7px 10px',
+              borderRadius: 8,
+              background: '#EFE6D0',
+              border: '1px solid #C89A42',
+            }}
+          >
+            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#231710' }}>
+              🌐 UI nyelv
+            </span>
+            <button
+              type="button"
+              style={{
+                padding: '4px 10px',
+                borderRadius: 6,
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                background: '#2A1810',
+                color: '#F0CA72',
+                border: '1px solid #C89A42',
+              }}
+              onClick={() => updateSettings({ uiLanguage: bilingual ? 'hu' : 'bilingual' })}
+            >
+              {bilingual ? 'HU + EN' : 'Csak HU'}
+            </button>
+          </div>
 
           <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
             <button

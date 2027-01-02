@@ -26,8 +26,9 @@ export const SCraftCutIn: React.FC<SCraftCutInProps> = ({
     <div
       className="scraft-cutin"
       aria-live="polite"
-      onClick={() => {
-        if (!wasRecentWordInspect(450)) onDismiss();
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!wasRecentWordInspect(500)) onDismiss();
       }}
     >
       <div className={`scraft-banner ${sbreakUrl ? 'scraft-banner--art' : 'scraft-banner--zoom'}`}>

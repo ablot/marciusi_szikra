@@ -37,7 +37,7 @@ export function getUnlockedSkillsForHero(
   if (!tmpl) return { craftIds: [], artIds: [] };
   const craftIds = level >= 3 ? [...tmpl.craftIds] : tmpl.craftIds.slice(0, 1);
   const artIds = level < 2 ? [] : level >= 4 ? [...tmpl.artIds] : tmpl.artIds.slice(0, 1);
-  const sCraftId = level >= 4 ? tmpl.sCraftId : undefined;
+  const sCraftId = level >= 3 ? tmpl.sCraftId : undefined;
   return { craftIds, artIds, sCraftId };
 }
 
@@ -151,9 +151,9 @@ export function getHeroSkillRoadmap(
     entries.push({
       skillId: tmpl.sCraftId,
       nameHu: nameOf(tmpl.sCraftId),
-      unlockLevel: 4,
+      unlockLevel: 3,
       kindHu: 'S-Képesség',
-      unlocked: level >= 4,
+      unlocked: level >= 3,
     });
   }
   return entries;
@@ -172,7 +172,7 @@ export function getLevelUnlockSummaryHu(level: number, partyIds: string[]): stri
       .filter((x): x is string => Boolean(x));
     if (names.length > 0) lines.push(names.join(' · '));
   } else if (level === 3) {
-    lines.push('Új képességek minden hősnél:');
+    lines.push('Új képességek + S! S-Képesség (100+ CP) minden hősnél:');
     const names = partyIds
       .map((id) => {
         const tmpl = HERO_TEMPLATES[id];
@@ -182,7 +182,7 @@ export function getLevelUnlockSummaryHu(level: number, partyIds: string[]): stri
       .filter((x): x is string => Boolean(x));
     if (names.length > 0) lines.push(names.join(' · '));
   } else if (level === 4) {
-    lines.push('Új parancs: S! S-Képesség (100+ CP) + haladó Eszmék!');
+    lines.push('Haladó Eszmék (EP) megnyíltak minden hősnél!');
   } else if (level === 5) {
     lines.push('Csúcsforma: +20 HP, +10 EP, +3 ATK/ATS, +1 SPD!');
   }

@@ -4,10 +4,12 @@ import {
   applySrsGrade,
   createDefaultLearnerState,
   exportLearnerJson,
+  getDueFlashcards,
   importLearnerJson,
   recordEncounterInState,
   recordLookupInState,
   toggleSaveInState,
+  updateLearnerSettings,
 } from '@/language/learnerStorage';
 
 describe('Learner Storage & SRS Flashcards', () => {
@@ -55,5 +57,43 @@ describe('Learner Storage & SRS Flashcards', () => {
       expect(imported.state.entries['talp'].saved).toBe(true);
     }
     expect(importLearnerJson('{bad json').ok).toBe(false);
+  });
+
+  it('stores clean dictionary base meanings instead of inflected surface glosses', () => {
+    let s = createDefaultLearnerState();
+    const s1 = HU_CORPUS['dlg.ch1.intro_01'];
+    const s2 = HU_CORPUS['dlg.ch1.intro_02'];
+    const s3 = HU_CORPUS['dlg.ch1.intro_03'];
+
+    s = recordLookupInState(s, s1.tokens.find((t) => t.surface === 'szívemben')!, s1.id, 1000);
+    s = recordLookupInState(s, s2.tokens.find((t) => t.surface === 'kabátodban')!, s2.id, 1100);
+    s = recordLookupInState(s, s2.tokens.find((t) => t.surface === 'kalapod')!, s2.id, 1200);
+    s = recordLookupInState(s, s3.tokens.find((t) => t.surface === 'várhat')!, s3.id, 1300);
+    s = recordLookupInState(s, s3.tokens.find((t) => t.surface === 'percet')!, s3.id, 1400);
+
+    expect(s.entries['szív'].primaryGloss).toBe('heart');
+    expect(s.entries['kabát'].primaryGloss).toBe('coat');
+    expect(s.entries['kalap'].primaryGloss).toBe('hat');
+    expect(s.entries['vár'].primaryGloss).toBe('to wait / await');
+    expect(s.entries['perc'].primaryGloss).toBe('minute');
+    expect(s.entries['szív'].surfaceFormsSeen).toContain('szívemben');
+  });
+
+  it('keeps SRS due cards opt-in (saved only) unless srsIncludeLookups is enabled', () => {
+    let s = createDefaultLearnerState();
+    const s1 = HU_CORPUS['dlg.ch1.intro_01'];
+    const sziv = s1.tokens.find((t) => t.surface === 'szívemben')!;
+
+    s = recordLookupInState(s, sziv, s1.id, 1000);
+    expect(getDueFlashcards(s, 2000)).toEqual([]);
+
+    s = updateLearnerSettings(s, { srsIncludeLookups: true });
+    expect(getDueFlashcards(s, 2000).map((e) => e.lemma)).toEqual(['szív']);
+
+    s = updateLearnerSettings(s, { srsIncludeLookups: false });
+    expect(getDueFlashcards(s, 2000)).toEqual([]);
+
+    s = toggleSaveInState(s, sziv, s1.id, 2000);
+    expect(getDueFlashcards(s, 3000).map((e) => e.lemma)).toEqual(['szív']);
   });
 });

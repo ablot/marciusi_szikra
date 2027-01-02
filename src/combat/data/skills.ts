@@ -313,7 +313,7 @@ export const SKILLS: Record<string, SkillDef> = {
     castDelay: 0,
     recoveryDelay: 32,
     guaranteedHit: true,
-    cpRestore: 20,
+    cpRestore: 10,
     statuses: [{ type: 'atk_up', chance: 1.0, duration: 2 }],
   },
   bank_ban_monolog: {

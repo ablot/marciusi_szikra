@@ -63,7 +63,17 @@ function addLog(
   ];
 }
 
-export function isTargetInRange(origin: TileCoord, target: TileCoord, skill: SkillDef): boolean {
+export function getEffectiveSkillRange(actor: CombatUnit, skill: SkillDef): number {
+  if (skill.id === 'basic_attack') return Math.max(1, actor.baseStats.rng);
+  return Math.max(1, skill.rng || skill.aoeLength || 1);
+}
+
+export function isTargetInRange(
+  origin: TileCoord,
+  target: TileCoord,
+  skill: SkillDef,
+  actorRng?: number
+): boolean {
   if (
     skill.aoeShape === 'self' ||
     skill.aoeShape === 'all_allies' ||
@@ -71,7 +81,11 @@ export function isTargetInRange(origin: TileCoord, target: TileCoord, skill: Ski
   ) {
     return true;
   }
-  return manhattan(origin, target) <= Math.max(1, skill.rng || skill.aoeLength || 1);
+  const effectiveRng =
+    skill.id === 'basic_attack' && actorRng !== undefined
+      ? Math.max(1, actorRng)
+      : Math.max(1, skill.rng || skill.aoeLength || 1);
+  return manhattan(origin, target) <= effectiveRng;
 }
 
 /**
@@ -172,22 +186,28 @@ export function createBattleState(
     };
   });
 
+  const scaleForFive = partyIds.length >= 5;
   encounter.enemies.forEach((e, idx) => {
     const tmpl = ENEMY_TEMPLATES[e.unitDefId];
     if (!tmpl) return;
     const uid = `${e.unitDefId}_${idx}`;
     const r = rngInt(rngState, 2, 12);
     rngState = r.nextState;
+    const maxHp = scaleForFive ? Math.round(tmpl.baseStats.maxHp * 1.22) : tmpl.baseStats.maxHp;
+    const atk = scaleForFive ? Math.round(tmpl.baseStats.atk * 1.1) : tmpl.baseStats.atk;
+    const ats = scaleForFive ? Math.round(tmpl.baseStats.ats * 1.1) : tmpl.baseStats.ats;
+    const spd = scaleForFive ? tmpl.baseStats.spd + 2 : tmpl.baseStats.spd;
     units[uid] = {
       ...tmpl,
       id: uid,
+      baseStats: { ...tmpl.baseStats, maxHp, atk, ats, spd },
       turnOrderSeed: orderSeed++,
       coord: { ...e.coord },
       facing: 'W',
-      hp: tmpl.baseStats.maxHp,
+      hp: maxHp,
       ep: tmpl.baseStats.maxEp,
-      cp: 20,
-      at: computeATDelay(22, tmpl.baseStats.spd) + r.value,
+      cp: tmpl.sCraftId ? 55 : 20,
+      at: computeATDelay(22, spd) + r.value,
       alive: true,
       guarding: false,
       statuses: [],
@@ -407,7 +427,9 @@ function executeSkillImpact(
       target.hp = Math.min(target.baseStats.maxHp, target.hp + range.min);
       addEffect(state, 'heal', target.coord, `+${range.min}`, '#16A34A');
       if (skill.cleanseNegative) cleanseNegativeStatuses(target);
-      if (skill.cpRestore) target.cp = Math.min(200, target.cp + skill.cpRestore);
+      if (skill.cpRestore && !(skill.kind === 'craft' && target.id === actor.id)) {
+        target.cp = Math.min(200, target.cp + skill.cpRestore);
+      }
       if (skill.epRestore) target.ep = Math.min(target.baseStats.maxEp, target.ep + skill.epRestore);
       addLog(state, 'heal', `${actor.nameHu}: ${skill.nameFallback} → ${target.nameHu} (+${range.min})`, { actorId: actor.id });
     } else if (skill.damageStat === 'utility') {
@@ -617,7 +639,7 @@ export function buildPreview(
 
   const skill = opts.skillId ? SKILLS[opts.skillId] : SKILLS.basic_attack;
   if (!skill || !opts.targetCoord) return null;
-  if (!isTargetInRange(moveCoord, opts.targetCoord, skill)) return null;
+  if (!isTargetInRange(moveCoord, opts.targetCoord, skill, actor.baseStats.rng)) return null;
   if (skill.aoeShape === 'single' && !isValidSingleTarget(state.units, actor, skill, opts.targetCoord, moveCoord)) {
     return null;
   }
@@ -722,7 +744,7 @@ export function commitPlayerAction(state: BattleState, preview: ActionPreview): 
   if (isSkillCommand) {
     if (!preSkill) return false;
     const originBeforeMove = preview.stagedMoveCoord ?? actor.coord;
-    if (!preview.targetCoord || !isTargetInRange(originBeforeMove, preview.targetCoord, preSkill)) {
+    if (!preview.targetCoord || !isTargetInRange(originBeforeMove, preview.targetCoord, preSkill, actor.baseStats.rng)) {
       return false;
     }
     if (
@@ -846,44 +868,7 @@ export function commitPlayerAction(state: BattleState, preview: ActionPreview): 
   return true;
 }
 
-export function triggerSBreak(state: BattleState, unitId: string): boolean {
-  const unit = state.units[unitId];
-  if (!unit || !unit.alive || unit.faction !== 'ally' || !unit.sCraftId) return false;
-  if (unit.cp < 100 || unit.statuses.some((s) => s.type === 'stun')) return false;
-
-  const skill = SKILLS[unit.sCraftId];
-  if (!skill) return false;
-
-  // Save interrupted actor so they keep their position at AT=0 without double-popping turnBonusQueue
-  const prevActorId = state.activeUnitId;
-  const prevActor = prevActorId ? state.units[prevActorId] : null;
-  if (prevActor && prevActor.alive && prevActor.id !== unitId) {
-    prevActor.at = 0;
-  }
-
-  // Jump unit directly into slot 0, keeping the current active turn bonus!
-  state.activeUnitId = unit.id;
-  state.phase = 'PLAYER_INPUT';
-  state.preview = null;
-  unit.casting = null;
-
-  const sCraftMult = computeSCraftMultiplier(unit.cp);
-  unit.cp = 0;
-  state.lastSCraftCutIn = {
-    unitId: unit.id,
-    portraitId: unit.portraitId,
-    nameHu: unit.nameHu,
-    skillNameId: skill.nameId,
-    skillDescId: skill.descId,
-    timestamp: Date.now(),
-  };
-
-  addLog(state, 'sbreak', `Közbeszólás! ${unit.nameHu}: ${skill.nameFallback}!`, {
-    actorId: unit.id,
-    sentenceId: skill.nameId,
-  });
-
-  // Auto-pick best cluster/direction target for immediate Trails-style S-Break punch
+function pickBestSBreakAnchor(state: BattleState, unit: CombatUnit, skill: SkillDef): TileCoord {
   const targets =
     skill.targetFilter === 'ally'
       ? Object.values(state.units).filter((u) => u.alive && u.faction === 'ally')
@@ -932,7 +917,117 @@ export function triggerSBreak(state: BattleState, unitId: string): boolean {
       }
     }
   }
+  return anchor;
+}
 
+export function buildSBreakPreview(state: BattleState, unitId: string): ActionPreview | null {
+  const unit = state.units[unitId];
+  if (!unit || !unit.alive || unit.faction !== 'ally' || !unit.sCraftId) return null;
+  if (unit.cp < 100 || unit.statuses.some((s) => s.type === 'stun')) return null;
+
+  const skill = SKILLS[unit.sCraftId];
+  if (!skill) return null;
+
+  const anchor = pickBestSBreakAnchor(state, unit, skill);
+  const affectedTiles = getAffectedTiles(
+    state.grid,
+    state.units,
+    unit.coord,
+    anchor,
+    skill.aoeShape,
+    unit.faction,
+    skill.aoeLength
+  );
+  const sCraftMult = computeSCraftMultiplier(unit.cp);
+  const perTargetEstimates: TargetEstimate[] = [];
+  const delayAddedByUnitId: Record<string, number> = {};
+  const impedeUnitIds: string[] = [];
+
+  for (const tc of affectedTiles) {
+    const target = getUnitAt(state.units, tc);
+    if (!target || !target.alive) continue;
+    if (skill.targetFilter === 'enemy' && target.faction === unit.faction) continue;
+    if (skill.targetFilter === 'ally' && target.faction !== unit.faction) continue;
+
+    const range = computeDamageRange(state.grid, unit, target, skill, state.activeTurnBonus, sCraftMult);
+    const critChance = computeCritChance(unit, skill, state.activeTurnBonus);
+    const critMult = !range.isHeal && critChance >= 0.99 ? 1.5 : 1.0;
+    const minAmount = critMult > 1.0 ? Math.round(range.min * critMult) : range.min;
+    const maxAmount = critMult > 1.0 ? Math.round(range.max * critMult) : range.max;
+    const delayAT = skill.delayPower ? computeDelayAT(target, skill.delayPower) : 0;
+    const willImpede = Boolean(skill.impede && target.casting && !target.resists.impedeImmune);
+    if (delayAT > 0) delayAddedByUnitId[target.id] = delayAT;
+    if (willImpede) impedeUnitIds.push(target.id);
+
+    perTargetEstimates.push({
+      unitId: target.id,
+      minAmount,
+      maxAmount,
+      isHeal: range.isHeal,
+      hitChance: computeHitChance(state.grid, unit, target, skill),
+      critChance,
+      willKO: !range.isHeal && maxAmount >= target.hp,
+      willImpede,
+      delayAT,
+    });
+  }
+
+  return {
+    actorId: unit.id,
+    stagedMoveCoord: null,
+    movePath: [],
+    command: 'scraft',
+    skillId: skill.id,
+    targetCoord: anchor,
+    affectedTiles,
+    perTargetEstimates,
+    projectedATBar: computeATPreview(state, {
+      actorId: unit.id,
+      firstAT: computeATDelay(55, computeEffectiveSPD(unit)),
+      delayAddedByUnitId,
+      impedeUnitIds,
+    }),
+  };
+}
+
+export function triggerSBreak(state: BattleState, unitId: string): boolean {
+  const unit = state.units[unitId];
+  if (!unit || !unit.alive || unit.faction !== 'ally' || !unit.sCraftId) return false;
+  if (unit.cp < 100 || unit.statuses.some((s) => s.type === 'stun')) return false;
+
+  const skill = SKILLS[unit.sCraftId];
+  if (!skill) return false;
+
+  // Save interrupted actor so they keep their position at AT=0 without double-popping turnBonusQueue
+  const prevActorId = state.activeUnitId;
+  const prevActor = prevActorId ? state.units[prevActorId] : null;
+  if (prevActor && prevActor.alive && prevActor.id !== unitId) {
+    prevActor.at = 0;
+  }
+
+  // Jump unit directly into slot 0, keeping the current active turn bonus!
+  state.activeUnitId = unit.id;
+  state.phase = 'PLAYER_INPUT';
+  state.preview = null;
+  unit.casting = null;
+
+  const sCraftMult = computeSCraftMultiplier(unit.cp);
+  unit.cp = 0;
+  state.lastSCraftCutIn = {
+    unitId: unit.id,
+    portraitId: unit.portraitId,
+    nameHu: unit.nameHu,
+    skillNameId: skill.nameId,
+    skillDescId: skill.descId,
+    timestamp: Date.now(),
+  };
+
+  addLog(state, 'sbreak', `Közbeszólás! ${unit.nameHu}: ${skill.nameFallback}!`, {
+    actorId: unit.id,
+    sentenceId: skill.nameId,
+  });
+
+  const anchor = pickBestSBreakAnchor(state, unit, skill);
   const affected = getAffectedTiles(
     state.grid,
     state.units,

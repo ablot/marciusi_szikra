@@ -35,7 +35,8 @@ export function chooseEnemyAction(state: BattleState, actor: CombatUnit): AiDeci
       const startsCast = skill.kind === 'art' && skill.castDelay > 0;
       for (const target of allies) {
         const dist = manhattan(mCoord, target.coord);
-        if (skill.aoeShape !== 'line' && skill.aoeShape !== 'cone' && dist > skill.rng) continue;
+        const effRng = skill.id === 'basic_attack' ? Math.max(1, actor.baseStats.rng) : skill.rng;
+        if (skill.aoeShape !== 'line' && skill.aoeShape !== 'cone' && dist > effRng) continue;
         if ((skill.aoeShape === 'line' || skill.aoeShape === 'cone') && dist > (skill.aoeLength ?? 3)) continue;
 
         const affected = getAffectedTiles(

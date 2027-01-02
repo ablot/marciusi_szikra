@@ -1,4 +1,4 @@
-import type { CefrLevel, HuMorphemeRole, HuPos, HuVowelHarmonyClass } from './types';
+import type { CefrLevel, HuMorphemeRole, HuPos, HuToken, HuVowelHarmonyClass } from './types';
 
 export interface LexEntry {
   lemma: string;
@@ -194,3 +194,158 @@ export const LEX: Record<string, LexEntry> = {
   '+15': { lemma: '+15', pos: 'num', gloss: '+15', cefr: 'A1' },
   '+35': { lemma: '+35', pos: 'num', gloss: '+35', cefr: 'A1' },
 };
+
+/**
+ * Clean dictionary base meanings for lemmas whose contextual token glosses are
+ * often inflected/conjugated (e.g. "in my heart" → "heart", "can wait" → "to wait").
+ */
+export const LEMMA_MEANINGS: Record<string, string> = {
+  szív: 'heart',
+  kabát: 'coat',
+  kalap: 'hat',
+  vár: 'to wait / await',
+  perc: 'minute',
+  diák: 'student',
+  talál: 'to find',
+  támad: 'to attack',
+  támadás: 'attack',
+  szembenállás: 'standoff / confrontation',
+  reggel: 'morning',
+  asztal: 'table',
+  vers: 'poem',
+  város: 'city',
+  nyomda: 'printing press',
+  sajtó: 'press',
+  szabadság: 'freedom',
+  tömeg: 'crowd',
+  őrség: 'guard',
+  börtön: 'prison',
+  színház: 'theater',
+  kávé: 'coffee',
+  kávéház: 'coffeehouse',
+  eső: 'rain',
+  tűz: 'fire',
+  haza: 'homeland',
+  nemzet: 'nation',
+  cenzor: 'censor',
+  spicli: 'spy / informant',
+  kokárda: 'cockade',
+  szalag: 'ribbon',
+  röplap: 'leaflet / flyer',
+  láda: 'chest / crate',
+  kulcs: 'key',
+  út: 'road / way',
+  híd: 'bridge',
+  hajóhíd: 'pontoon bridge',
+  kapu: 'gate',
+  fal: 'wall',
+  fény: 'light',
+  este: 'evening',
+  nap: 'day / sun',
+  kéz: 'hand',
+  hang: 'voice',
+  ember: 'person',
+  barát: 'friend',
+  könyv: 'book',
+  újság: 'newspaper',
+  piac: 'market',
+  bolt: 'shop',
+  lap: 'sheet / page',
+  tábla: 'notice board',
+  üzenet: 'message',
+  gyufa: 'match',
+  kénpor: 'sulfur powder',
+  üvegcső: 'glass tube',
+  szerepkönyv: 'script / playbook',
+  műsorfüzet: 'playbill',
+  tüdőgyulladás: 'pneumonia',
+  forradalom: 'revolution',
+  eltökéltség: 'resolve / determination',
+  helyőrség: 'garrison',
+  birodalom: 'empire',
+  megszakít: 'to interrupt',
+  késleltet: 'to delay',
+  felgyorsít: 'to speed up',
+  olvas: 'to read',
+  elolvas: 'to read through',
+  megtalál: 'to find',
+  elvisz: 'to carry away',
+  elfoglal: 'to seize / occupy',
+  kinyomtat: 'to print',
+  kinyit: 'to open',
+  átkel: 'to cross',
+  szembeszáll: 'to confront',
+  elfelejt: 'to forget',
+  meghátrál: 'to retreat',
+  félreáll: 'to step aside',
+  lép: 'to step',
+  ad: 'to give',
+  kér: 'to ask for',
+  készít: 'to make / prepare',
+  küld: 'to send',
+  hoz: 'to bring',
+  vesz: 'to take / buy',
+  felvesz: 'to put on / pick up',
+  áll: 'to stand / stop',
+  jön: 'to come',
+  megy: 'to go',
+  hazamegy: 'to go home',
+  fél: 'to fear',
+  tisztel: 'to respect',
+  átenged: 'to let through',
+  betölt: 'to fill',
+  felgördül: 'to roll up / rise',
+  hall: 'to hear',
+  lát: 'to see',
+  tud: 'to know / can',
+  néz: 'to look / watch',
+  vigyáz: 'to watch out / take care',
+  segít: 'to help',
+  beszél: 'to speak / talk',
+  mond: 'to say',
+  hír: 'news',
+  szó: 'word',
+  betű: 'letter (type)',
+  tinta: 'ink',
+  függöny: 'curtain',
+  lyuk: 'hole',
+  parancs: 'order / command',
+  sors: 'fate',
+  tavasz: 'spring',
+  ősz: 'autumn',
+  Bécs: 'Vienna',
+  Buda: 'Buda',
+  Pest: 'Pest',
+  Duna: 'Danube',
+  kaszárnya: 'barracks',
+  egyetem: 'university',
+  könyvtár: 'library',
+  történelem: 'history',
+  tiszteleg: 'to salute',
+};
+
+const CASE_TAG_RE = /\s*\((?:acc\.|dat\.|nom\.|pl\.|sg\.|def\.|indef\.|past|imp\.|cond\.|subj\.|inessive|inessivus|illative|elative|sublative|superessive|allative|ablative|adessive|instrumental|translative|poss\.|inf\.|form\.|formal|1sg|2sg|3sg|1pl|2pl|3pl|[^)]*\b(?:acc|def|indef|iness|subl|allat|superess|pl)\b[^)]*)\)\s*$/i;
+
+export function resolveBaseMeaning(token: HuToken): string {
+  if (token.dictMeaning?.trim()) return token.dictMeaning.trim();
+  const lemmaKey = (token.lemma ?? token.surface).toLowerCase().trim();
+  if (LEMMA_MEANINGS[lemmaKey]) return LEMMA_MEANINGS[lemmaKey];
+  const lexHit = LEX[lemmaKey];
+  if (lexHit && lexHit.lemma.toLowerCase() === lemmaKey) {
+    return lexHit.dictMeaning ?? lexHit.gloss;
+  }
+  const isInflected = token.surface.toLowerCase().trim() !== lemmaKey;
+  if (isInflected && token.morphemes && token.morphemes.length > 0) {
+    const stems = token.morphemes.filter((seg) => seg.role === 'stem');
+    const hasCoverb = token.morphemes.some((seg) => seg.role === 'coverb');
+    if (stems.length === 1 && !hasCoverb && stems[0].gloss?.trim()) {
+      return stems[0].gloss.trim();
+    }
+  }
+  const rawGloss = (token.gloss ?? '').trim();
+  if (isInflected && rawGloss) {
+    const stripped = rawGloss.replace(CASE_TAG_RE, '').trim();
+    if (stripped) return stripped;
+  }
+  return rawGloss;
+}

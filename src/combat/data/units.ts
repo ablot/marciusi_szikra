@@ -140,7 +140,7 @@ export const ENEMY_TEMPLATES: Record<string, UnitTemplate> = {
     faction: 'enemy',
     spriteKey: 'lederer',
     color: '#7F1D1D',
-    baseStats: { maxHp: 460, maxEp: 120, atk: 38, def: 26, ats: 34, adf: 26, spd: 33, dex: 30, eva: 10, mov: 3, rng: 2 },
+    baseStats: { maxHp: 540, maxEp: 120, atk: 38, def: 26, ats: 34, adf: 26, spd: 36, dex: 30, eva: 10, mov: 3, rng: 2 },
     resists: { delay: 0.65, impedeImmune: false, elements: { rhetoric: 1.2 } },
     craftIds: ['enemy_sorkordon'],
     sCraftId: 'enemy_lederer_sortuz',

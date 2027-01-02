@@ -3,6 +3,7 @@ import { computeATDelay, computeATPreview } from '@/combat/atBar';
 import {
   advanceToNextTurn,
   buildPreview,
+  buildSBreakPreview,
   commitPlayerAction,
   createBattleState,
   isValidSingleTarget,
@@ -524,5 +525,73 @@ describe('Trails-in-the-Sky Tactical Combat Engine', () => {
     expect(critEst.minAmount).toBe(Math.round(normalEst.minAmount * 1.5));
     expect(critEst.maxAmount).toBe(Math.round(normalEst.maxAmount * 1.5));
     expect(critEst.willKO).toBe(true);
+  });
+
+  it('uses unit baseStats.rng for basic_attack (Júlia rng 3 vs Petőfi rng 1)', () => {
+    const state = createBattleState(ENCOUNTERS.egyetem_tutorial);
+    const enemy = Object.values(state.units).find((u) => u.faction === 'enemy')!;
+    enemy.coord = { col: 4, row: 2 };
+
+    // Distance 3 from enemy
+    state.units.julia.coord = { col: 1, row: 2 };
+    state.activeUnitId = 'julia';
+    state.phase = 'PLAYER_INPUT';
+    const juliaPreview = buildPreview(state, {
+      command: 'attack',
+      stagedMoveCoord: null,
+      skillId: 'basic_attack',
+      targetCoord: enemy.coord,
+    });
+    expect(juliaPreview).not.toBeNull();
+
+    state.units.petofi.coord = { col: 2, row: 2 }; // distance 2
+    state.activeUnitId = 'petofi';
+    const petofiPreview = buildPreview(state, {
+      command: 'attack',
+      stagedMoveCoord: null,
+      skillId: 'basic_attack',
+      targetCoord: enemy.coord,
+    });
+    expect(petofiPreview).toBeNull();
+  });
+
+  it('previews S-Break without mutating state or spending CP', () => {
+    const state = createBattleState(ENCOUNTERS.nyomda_krenn, ['petofi', 'julia', 'jokai', 'vasvari'], undefined, 18480315, undefined, 4);
+    const jokai = state.units.jokai;
+    jokai.cp = 120;
+    const prevActive = state.activeUnitId;
+    const preview = buildSBreakPreview(state, 'jokai');
+    expect(preview).not.toBeNull();
+    expect(preview!.command).toBe('scraft');
+    expect(preview!.affectedTiles.length).toBeGreaterThan(0);
+    expect(jokai.cp).toBe(120);
+    expect(state.activeUnitId).toBe(prevActive);
+  });
+
+  it('scales enemy stats for 5-hero parties and excludes self CP refund on Craft heals', () => {
+    const four = createBattleState(ENCOUNTERS.lederer_final, ['petofi', 'julia', 'jokai', 'vasvari']);
+    const five = createBattleState(ENCOUNTERS.lederer_final, ['petofi', 'julia', 'jokai', 'vasvari', 'roza']);
+    const lederer4 = Object.values(four.units).find((u) => u.id.startsWith('lederer'))!;
+    const lederer5 = Object.values(five.units).find((u) => u.id.startsWith('lederer'))!;
+    expect(lederer5.baseStats.maxHp).toBeGreaterThan(lederer4.baseStats.maxHp);
+    expect(lederer4.cp).toBe(55);
+
+    const roza = five.units.roza;
+    roza.cp = 60;
+    roza.coord = { col: 1, row: 2 };
+    five.units.petofi.coord = { col: 1, row: 1 };
+    five.units.petofi.cp = 40;
+    five.activeUnitId = 'roza';
+    five.phase = 'PLAYER_INPUT';
+    const prev = buildPreview(five, {
+      command: 'craft',
+      stagedMoveCoord: null,
+      skillId: 'szalag_ajandek',
+      targetCoord: roza.coord,
+    });
+    expect(prev).not.toBeNull();
+    commitPlayerAction(five, prev!);
+    expect(roza.cp).toBe(30); // 60 - 30 cost, no self +10 refund
+    expect(five.units.petofi.cp).toBe(50); // ally gets +10 CP
   });
 });

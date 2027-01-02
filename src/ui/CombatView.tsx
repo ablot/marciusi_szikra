@@ -332,7 +332,7 @@ export const CombatView: React.FC = () => {
 
   const canConfirmPreview = Boolean(
     battle.preview &&
-      (battle.preview.command === 'move' ||
+      ((battle.preview.command === 'move' && Boolean(battle.preview.stagedMoveCoord)) ||
         battle.preview.command === 'wait' ||
         battle.preview.perTargetEstimates.length > 0 ||
         SKILLS[battle.preview.skillId ?? '']?.spawnTile)
@@ -835,7 +835,11 @@ export const CombatView: React.FC = () => {
                   </span>
                 ) : (
                   <span>
-                    {battle.preview.command === 'move' ? 'Lépés előnézet' : 'Válassz célpontot'}
+                    {battle.preview.command === 'move'
+                      ? battle.preview.stagedMoveCoord
+                        ? 'Lépés előnézet'
+                        : 'Válassz egy kék mezőt a lépéshez!'
+                      : 'Válassz célpontot'}
                   </span>
                 )
               ) : latestLog?.sentenceId ? (
@@ -906,7 +910,7 @@ export const CombatView: React.FC = () => {
 
         {/* Right Rail (Desktop) / Bottom Zone (Pixel 6 Portrait) */}
         <div className="combat-right-rail">
-          <div className="party-strip">
+          <div className={`party-strip ${allies.length === 5 ? 'party-strip--five' : ''}`}>
             {allies.map((u) => {
               const canSBreak =
                 u.alive &&
@@ -1036,14 +1040,14 @@ export const CombatView: React.FC = () => {
                         <span className="skill-name">
                           <HuText sentenceId={sk.nameId} interactionContext="inside-button" trackEncounter={false} />
                         </span>
-                        <span className="skill-cost">
+                        <span className={`skill-cost ${zeroCost && (sk.kind === 'art' || sk.kind === 'craft') ? 'skill-cost--free' : ''}`}>
                           {sk.kind === 'item' && sk.itemId
                             ? `×${battle.inventory[sk.itemId] ?? 0}`
                             : sk.kind === 'art'
-                            ? zeroCost ? '0 EP' : `${sk.epCost} EP`
+                            ? zeroCost ? '0 EP · Ingyen' : `${sk.epCost} EP`
                             : sk.kind === 'scraft'
                             ? '100+ CP'
-                            : zeroCost ? '0 CP' : `${sk.cpCost} CP`}
+                            : zeroCost ? '0 CP · Ingyen' : `${sk.cpCost} CP`}
                         </span>
                       </div>
                       <div className="skill-desc">
@@ -1192,8 +1196,8 @@ export const CombatView: React.FC = () => {
                 </div>
               </div>
               <div className="combat-help-footer">
-                Koppints mezőre (lépés) vagy ellenfélre (támadás).<br />
-                Szó hosszan / jobb klikk = fordítás + „Még”.
+                Kattints mezőre (lépés) vagy ellenfélre (támadás) · Billentyűk: 1–6, Enter, Esc<br />
+                Szó jobb klikk / Shift+klikk = fordítás + „Még”.
               </div>
             </>
           )}

@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { WeatherSystem } from '@/art/particles';
+import { getRecruitedPartyIds } from '@/combat/progression';
 import { useLanguage } from '@/language/LanguageContext';
 import { findWalkPath, gameStore, getFacingTarget, useGameStore } from '@/state/gameStore';
 import { getCurrentObjective, MAPS } from '@/world/maps';
@@ -34,6 +35,18 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
   const lastDialogueCloseAtRef = useRef<number>(-Infinity);
   const map = MAPS[snap.mapId] ?? MAPS.pilvax;
   const objective = getCurrentObjective(snap.flags, snap.mapId);
+  const recruitedIds = getRecruitedPartyIds(snap.flags);
+  const isFineDesktop = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)').matches;
+  const [showTouchPad, setShowTouchPad] = useState<boolean>(() => !isFineDesktop());
+  const PARTY_DOT_META: Record<string, [string, string]> = {
+    petofi: ['P', '#CD2A3E'],
+    julia: ['J', '#436F4D'],
+    jokai: ['M', '#2F7282'],
+    vasvari: ['V', '#C89A42'],
+    roza: ['R', '#7A2034'],
+  };
 
   useEffect(() => {
     const isOpen = Boolean(snap.activeDialogue);
@@ -301,38 +314,39 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
       {snap.activeDialogue ? (
         <DialogueBox />
       ) : (
-        <div className="explore-deck">
-          <div className="dpad" aria-label="Iránygombok">
-            <button type="button" className="dpad-btn dpad-up" onClick={() => { clearWalk(); gameStore.movePlayer(0, -1); }}>▲</button>
-            <button type="button" className="dpad-btn dpad-down" onClick={() => { clearWalk(); gameStore.movePlayer(0, 1); }}>▼</button>
-            <button type="button" className="dpad-btn dpad-left" onClick={() => { clearWalk(); gameStore.movePlayer(-1, 0); }}>◀</button>
-            <button type="button" className="dpad-btn dpad-right" onClick={() => { clearWalk(); gameStore.movePlayer(1, 0); }}>▶</button>
-            <div className="dpad-center" />
-          </div>
+        <div className={`explore-deck ${showTouchPad ? '' : 'explore-deck--compact'}`}>
+          {showTouchPad && (
+            <div className="dpad" aria-label="Iránygombok">
+              <button type="button" className="dpad-btn dpad-up" onClick={() => { clearWalk(); gameStore.movePlayer(0, -1); }}>▲</button>
+              <button type="button" className="dpad-btn dpad-down" onClick={() => { clearWalk(); gameStore.movePlayer(0, 1); }}>▼</button>
+              <button type="button" className="dpad-btn dpad-left" onClick={() => { clearWalk(); gameStore.movePlayer(-1, 0); }}>◀</button>
+              <button type="button" className="dpad-btn dpad-right" onClick={() => { clearWalk(); gameStore.movePlayer(1, 0); }}>▶</button>
+              <div className="dpad-center" />
+            </div>
+          )}
 
           <div className="explore-info-mid">
             <div className="party-mini-dots">
-              {[
-                ['P', '#CD2A3E'],
-                ['J', '#436F4D'],
-                ['M', '#2F7282'],
-                ['V', '#C89A42'],
-                ...(snap.flags.recruited_roza ? [['R', '#7A2034']] : []),
-              ].map(([ch, bg]) => (
-                <div key={ch} className="party-dot" style={{ background: bg }}>
-                  {ch}
-                </div>
-              ))}
+              {recruitedIds.map((pid) => {
+                const [ch, bg] = PARTY_DOT_META[pid] ?? [pid[0].toUpperCase(), '#5C4838'];
+                return (
+                  <div key={pid} className="party-dot" style={{ background: bg }}>
+                    {ch}
+                  </div>
+                );
+              })}
             </div>
             <div className="explore-hint-text">
               Arany <strong>!</strong> történet · Kék <strong>?</strong> mellékküldetés
               <br />
-              Csillogás / láda = rejtett bónusz!
+              {showTouchPad
+                ? 'Csillogás / láda = rejtett bónusz!'
+                : 'WASD / kattintás = mozgás · Space = beszél · M térkép'}
             </div>
           </div>
 
           <div className="action-pad">
-            {(() => {
+            {showTouchPad && (() => {
               const ft = getFacingTarget(map, snap.playerX, snap.playerY, snap.playerFacing, snap.flags);
               const sub =
                 ft?.kind === 'interactable' ? 'Vizsgál' :
@@ -369,6 +383,15 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
                 )}
               >
                 ⚔ Próba
+              </button>
+              <button
+                type="button"
+                className="action-small-btn"
+                title={showTouchPad ? 'Iránygombok elrejtése' : 'Iránygombok megjelenítése'}
+                aria-label="Iránygombok váltása"
+                onClick={() => setShowTouchPad((v) => !v)}
+              >
+                {showTouchPad ? '⌨' : '🎮'}
               </button>
             </div>
           </div>

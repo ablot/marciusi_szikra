@@ -163,6 +163,32 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
 }) => {
   useAssetManifestReady();
   const [imgFailed, setImgFailed] = useState<string | null>(null);
+  if (characterId === 'placard') {
+    return (
+      <div
+        className={`portrait-webp-frame ${className}`.trim()}
+        style={{
+          width: '100%',
+          height: '100%',
+          background: 'radial-gradient(circle at 50% 35%, #4A3320 0%, #24160C 100%)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+        aria-label="Hirdetőtábla"
+      >
+        <svg viewBox="0 0 80 80" width={size} height={size} style={{ width: '88%', height: '88%' }}>
+          <rect x="16" y="10" width="48" height="60" rx="5" fill="#F4EAD2" stroke="#8C6239" strokeWidth="3" />
+          <line x1="25" y1="24" x2="55" y2="24" stroke="#5A3921" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="25" y1="34" x2="55" y2="34" stroke="#7A5638" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="25" y1="42" x2="50" y2="42" stroke="#7A5638" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="25" y1="50" x2="46" y2="50" stroke="#7A5638" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="52" cy="56" r="7" fill="#A92622" stroke="#5C1311" strokeWidth="1.5" />
+          <circle cx="52" cy="56" r="3" fill="#F0CA72" opacity="0.65" />
+        </svg>
+      </div>
+    );
+  }
   const t = PORTRAITS[characterId] ?? PORTRAITS.petofi;
   const gradId = `pbg-${characterId}`;
   const webpUrl = assetManager.getPortraitEntry(characterId, emotion);

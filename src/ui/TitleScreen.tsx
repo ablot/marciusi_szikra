@@ -169,9 +169,11 @@ export const TitleScreen: React.FC = () => {
         <button
           type="button"
           style={{
-            marginTop: 10,
+            marginTop: 8,
+            minHeight: 36,
+            padding: '6px 12px',
             fontSize: '0.72rem',
-            color: 'rgba(248, 243, 230, 0.72)',
+            color: 'rgba(248, 243, 230, 0.78)',
             textDecoration: 'underline',
             background: 'none',
             border: 'none',

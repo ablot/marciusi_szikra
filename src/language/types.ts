@@ -182,6 +182,8 @@ export interface LearnerSettings {
   showMorphemeColors: boolean;
   autoSpeakOnLookup: boolean;
   hapticsEnabled: boolean;
+  uiLanguage: 'bilingual' | 'hu';
+  srsIncludeLookups: boolean;
 }
 
 export interface LearnerStoreState {

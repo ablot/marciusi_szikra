@@ -1,3 +1,4 @@
+import { LEMMA_MEANINGS, resolveBaseMeaning } from './lexicon';
 import type {
   HuSentence,
   HuToken,
@@ -20,6 +21,8 @@ export function createDefaultLearnerState(): LearnerStoreState {
       showMorphemeColors: true,
       autoSpeakOnLookup: false,
       hapticsEnabled: true,
+      uiLanguage: 'bilingual',
+      srsIncludeLookups: false,
     },
   };
 }
@@ -44,9 +47,14 @@ export function loadLearnerState(): LearnerStoreState {
       return createDefaultLearnerState();
     }
     const defaults = createDefaultLearnerState();
+    const migratedEntries: Record<string, SzotarEntry> = {};
+    for (const [k, e] of Object.entries(parsed.entries ?? {})) {
+      const clean = LEMMA_MEANINGS[e.lemma] ?? LEMMA_MEANINGS[k];
+      migratedEntries[k] = clean ? { ...e, primaryGloss: clean } : e;
+    }
     return {
       schemaVersion: 1,
-      entries: parsed.entries ?? {},
+      entries: migratedEntries,
       seenSentenceIds: Array.isArray(parsed.seenSentenceIds) ? parsed.seenSentenceIds : [],
       settings: { ...defaults.settings, ...(parsed.settings ?? {}) },
     };
@@ -74,6 +82,7 @@ export function ensureEntry(
   if (token.isPunctuation || !token.lemma || !token.pos || !token.gloss) return null;
   const key = token.lemma.toLowerCase().trim();
   const existing = entries[key];
+  const baseMeaning = resolveBaseMeaning(token);
   if (existing) {
     const forms = existing.surfaceFormsSeen.includes(token.surface)
       ? existing.surfaceFormsSeen
@@ -83,6 +92,7 @@ export function ensureEntry(
       : [...existing.exampleSentenceIds.slice(-2), sentenceId];
     return {
       ...existing,
+      primaryGloss: LEMMA_MEANINGS[key] ?? token.dictMeaning ?? (existing.primaryGloss || baseMeaning),
       surfaceFormsSeen: forms,
       exampleSentenceIds: exIds,
       lastSeenAt: now,
@@ -93,7 +103,7 @@ export function ensureEntry(
     vocabId: token.vocabId ?? `lex:${key}`,
     pos: token.pos,
     cefr: token.cefr ?? 'A1',
-    primaryGloss: token.dictMeaning ?? token.gloss,
+    primaryGloss: baseMeaning,
     harmony: token.vowelHarmony?.class,
     surfaceFormsSeen: [token.surface],
     exampleSentenceIds: [sentenceId],
@@ -242,8 +252,9 @@ export function applySrsGrade(
 }
 
 export function getDueFlashcards(state: LearnerStoreState, now = Date.now(), limit = 5): SzotarEntry[] {
+  const includeLookups = Boolean(state.settings.srsIncludeLookups);
   return Object.values(state.entries)
-    .filter((e) => (e.saved || e.lookupCount > 0) && e.srs.nextReviewAt <= now)
+    .filter((e) => (e.saved || (includeLookups && e.lookupCount > 0)) && e.srs.nextReviewAt <= now)
     .sort((a, b) => Number(b.saved) - Number(a.saved) || a.srs.nextReviewAt - b.srs.nextReviewAt)
     .slice(0, limit);
 }

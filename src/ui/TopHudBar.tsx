@@ -35,17 +35,23 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   const cefrCol = CEFR_COLORS[cefr];
 
   const modeMeta = {
-    guided: { glyph: 'A̲', label: 'Kezdő', desc: 'Új és tanult szavak aláhúzva' },
-    subtle: { glyph: 'A·', label: 'Haladó', desc: 'Csak a mentett (★) szavak aláhúzva' },
-    immersive: { glyph: 'A', label: 'Tiszta', desc: 'Nincs aláhúzás (hosszan nyomva minden szó fordítható)' },
+    guided: { glyph: 'A̲', label: 'Kezdő', en: 'Guided', desc: 'Új és tanult szavak aláhúzva' },
+    subtle: { glyph: 'A·', label: 'Haladó', en: 'Subtle', desc: 'Csak a mentett (★) szavak aláhúzva' },
+    immersive: { glyph: 'A', label: 'Tiszta', en: 'Clean', desc: 'Nincs aláhúzás (hosszan nyomva minden szó fordítható)' },
   } as const;
+
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
 
   const cycleVisualMode = () => {
     const order = ['guided', 'subtle', 'immersive'] as const;
     const next = order[(order.indexOf(learner.settings.visualMode) + 1) % order.length];
     updateSettings({ visualMode: next });
     const m = modeMeta[next];
-    gameStore.showToast(`Aláhúzás: ${m.label} — ${m.desc}`);
+    gameStore.showToast(
+      bilingual
+        ? `Aláhúzás (Underlines): ${m.label} (${m.en}) — ${m.desc}`
+        : `Aláhúzás: ${m.label} — ${m.desc}`
+    );
   };
 
   const curMode = learner.settings.visualMode;

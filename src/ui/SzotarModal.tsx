@@ -46,6 +46,7 @@ export const SzotarModal: React.FC = () => {
 
   const entries = useMemo(() => Object.values(learner.entries), [learner.entries]);
   const dueCards = useMemo(() => getDueFlashcards(learner, Date.now(), 5), [learner]);
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
 
   useEscapeToClose(overlay.kind === 'szotar', closeOverlay);
 
@@ -95,10 +96,10 @@ export const SzotarModal: React.FC = () => {
 
         <div className="tab-bar">
           {([
-            ['saved', 'Mentett'],
-            ['looked-up', 'Keresett'],
-            ['all', 'Összes'],
-            ['flashcards', `Kártyák (${dueFlashcardCount})`],
+            ['saved', bilingual ? 'Mentett · Saved' : 'Mentett'],
+            ['looked-up', bilingual ? 'Keresett · Seen' : 'Keresett'],
+            ['all', bilingual ? 'Összes · All' : 'Összes'],
+            ['flashcards', `${bilingual ? 'Kártyák' : 'Kártyák'} (${dueFlashcardCount})`],
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -171,6 +172,43 @@ export const SzotarModal: React.FC = () => {
 
           {tab === 'flashcards' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#5C4838' }}>
+                  {bilingual ? 'Forrás · Deck:' : 'Kártyák forrása:'}
+                </span>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  <button
+                    type="button"
+                    style={{
+                      padding: '4px 9px',
+                      borderRadius: 6,
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      background: !learner.settings.srsIncludeLookups ? '#2A1810' : '#EAE0C8',
+                      color: !learner.settings.srsIncludeLookups ? '#F0CA72' : '#231710',
+                      border: '1px solid #C89A42',
+                    }}
+                    onClick={() => updateSettings({ srsIncludeLookups: false })}
+                  >
+                    Csak mentett ★
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      padding: '4px 9px',
+                      borderRadius: 6,
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      background: learner.settings.srsIncludeLookups ? '#2A1810' : '#EAE0C8',
+                      color: learner.settings.srsIncludeLookups ? '#F0CA72' : '#231710',
+                      border: '1px solid #C89A42',
+                    }}
+                    onClick={() => updateSettings({ srsIncludeLookups: true })}
+                  >
+                    Minden keresett
+                  </button>
+                </div>
+              </div>
               {srsFeedback && (
                 <div
                   role="status"
@@ -327,7 +365,7 @@ export const SzotarModal: React.FC = () => {
                         setFlipped(false);
                       }}
                     >
-                      Újra (6 óra)
+                      Újra (6 óra){bilingual ? ' · Again' : ''}
                     </button>
                     <button
                       type="button"
@@ -338,7 +376,7 @@ export const SzotarModal: React.FC = () => {
                         setFlipped(false);
                       }}
                     >
-                      Nehéz
+                      Nehéz{bilingual ? ' · Hard' : ''}
                     </button>
                     <button
                       type="button"
@@ -358,7 +396,7 @@ export const SzotarModal: React.FC = () => {
                         setFlipped(false);
                       }}
                     >
-                      Tudom ✓
+                      Tudom ✓{bilingual ? ' · Good' : ''}
                     </button>
                   </div>
                 )}

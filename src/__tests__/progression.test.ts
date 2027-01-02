@@ -62,7 +62,7 @@ describe('RPG progression and gradual recruitment', () => {
     expect(getUnlockedSkillsForHero('julia', 3)).toEqual({
       craftIds: ['gyors_kotes', 'kokarda_jel'],
       artIds: ['elsosegely'],
-      sCraftId: undefined,
+      sCraftId: 'szabadsag_szive',
     });
     expect(getUnlockedSkillsForHero('petofi', 4)).toEqual({
       craftIds: ['pilvax_roham', 'langszo'],

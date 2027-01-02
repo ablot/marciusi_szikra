@@ -58,7 +58,7 @@ export const SIDE_QUESTS: SideQuestDef[] = [
     titleHu: 'Buda titkos kulcsa',
     cefr: 'B2',
     locationHintHu: 'Budai pék → Északi várfal mögött → Zárt láda',
-    rewardHu: '+35 kezdő CP, +2 Kávé',
+    rewardHu: '+15 kezdő CP, +2 Kávé',
     isActive: (f) => Boolean(f.sq_buda_key_started || f.got_buda_key),
     isDone: (f) => Boolean(f.secret_buda_chest),
     progress: (f) => (f.secret_buda_chest ? 'Kész' : f.got_buda_key ? 'Kulcs megvan!' : '0/1'),

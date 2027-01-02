@@ -7,10 +7,11 @@ import { getLatestSave } from '@/state/saveManager';
 import { CreditsModal } from './CreditsModal';
 
 export const TitleScreen: React.FC = () => {
-  const { openSzotar, dueFlashcardCount } = useLanguage();
+  const { openSzotar, dueFlashcardCount, learner, updateSettings } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [showCredits, setShowCredits] = useState(false);
   const hasSave = Boolean(getLatestSave());
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -110,13 +111,13 @@ export const TitleScreen: React.FC = () => {
 
         <div className="title-menu">
           <button type="button" className="menu-btn menu-btn--primary" onClick={() => gameStore.startNewGame()}>
-            <span>Új játék</span>
+            <span>{bilingual ? 'Új játék · New Game' : 'Új játék'}</span>
             <span className="menu-btn-sub">Kezdés a Pilvax Kávéházban (A1 → B2+)</span>
           </button>
 
           {hasSave && (
             <button type="button" className="menu-btn menu-btn--secondary" onClick={() => gameStore.continueGame()}>
-              <span>Folytatás</span>
+              <span>{bilingual ? 'Folytatás · Continue' : 'Folytatás'}</span>
               <span className="menu-btn-sub">Mentett állás betöltése</span>
             </button>
           )}
@@ -126,15 +127,34 @@ export const TitleScreen: React.FC = () => {
             className="menu-btn menu-btn--secondary"
             onClick={() => gameStore.startQuickBattle('nyomda_krenn', { practice: true, returnTo: 'title' })}
           >
-            <span>Gyors csata (Próba)</span>
+            <span>{bilingual ? 'Gyors csata · Quick Battle' : 'Gyors csata (Próba)'}</span>
             <span className="menu-btn-sub">Taktikai próbaharc Krenn kapitány ellen</span>
           </button>
 
           <button type="button" className="menu-btn menu-btn--ghost" onClick={() => openSzotar('saved')}>
             <span>
-              📖 Szótár {dueFlashcardCount > 0 ? `(${dueFlashcardCount})` : ''}
+              📖 {bilingual ? 'Szótár · Dictionary' : 'Szótár'} {dueFlashcardCount > 0 ? `(${dueFlashcardCount})` : ''}
             </span>
             <span className="menu-btn-sub">Mentett szavak és tanulókártyák</span>
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
+          <button
+            type="button"
+            aria-label="UI nyelv váltása"
+            onClick={() => updateSettings({ uiLanguage: bilingual ? 'hu' : 'bilingual' })}
+            style={{
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              padding: '4px 12px',
+              borderRadius: 99,
+              border: '1px solid rgba(200, 154, 66, 0.7)',
+              background: bilingual ? 'rgba(200, 154, 66, 0.22)' : 'rgba(248, 243, 230, 0.08)',
+              color: '#F0CA72',
+            }}
+          >
+            {bilingual ? '🌐 UI: HU + EN' : '🌐 UI: Csak HU'}
           </button>
         </div>
 

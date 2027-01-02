@@ -6,7 +6,9 @@ import { sfx } from '@/audio/sfx';
 import { computeATPreview } from '@/combat/atBar';
 import {
   buildPreview,
+  buildSBreakPreview,
   commitPlayerAction,
+  getEffectiveSkillRange,
   isTargetInRange,
   isValidSingleTarget,
   resolveEnemyTurn,
@@ -124,7 +126,8 @@ function isLineBlockedByBarricade(
 
 export const CombatView: React.FC = () => {
   const snap = useGameStore();
-  const { isOverlayOpen, getSentence } = useLanguage();
+  const { isOverlayOpen, getSentence, learner } = useLanguage();
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
   const battle = snap.battle;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const metricsRef = useRef<CombatGridMetrics>({
@@ -145,6 +148,7 @@ export const CombatView: React.FC = () => {
   const [stagedMove, setStagedMove] = useState<TileCoord | null>(null);
   const [selectedSkillId, setSelectedSkillId] = useState<string>('basic_attack');
   const [inspectedTile, setInspectedTile] = useState<TileCoord | null>(null);
+  const [pendingSBreakUnitId, setPendingSBreakUnitId] = useState<string | null>(null);
   const [showTimeline, setShowTimeline] = useState(false);
   const [showCutIn, setShowCutIn] = useState<{
     portraitId: string;
@@ -186,6 +190,7 @@ export const CombatView: React.FC = () => {
   const activeUnitId = battle?.activeUnitId;
   useEffect(() => {
     setStagedMove(null);
+    setPendingSBreakUnitId(null);
     setTab('menu');
     setSelectedSkillId('basic_attack');
     previewIsAutoRef.current = false;
@@ -247,7 +252,7 @@ export const CombatView: React.FC = () => {
       for (let c = 0; c < 8; c++) {
         const tc = { col: c, row: r };
         if (
-          isTargetInRange(origin, tc, selectedSkill) &&
+          isTargetInRange(origin, tc, selectedSkill, activeUnit.baseStats.rng) &&
           isValidSingleTarget(battle.units, activeUnit, selectedSkill, tc, stagedMove)
         ) {
           out.push(tc);
@@ -347,8 +352,8 @@ export const CombatView: React.FC = () => {
       if (!validTargets.some((t) => sameCoord(t, coord))) {
         sfx.cancel();
         const origin = stagedMove ?? activeUnit.coord;
-        const inRange = isTargetInRange(origin, coord, selectedSkill);
-        gameStore.showToast(inRange ? 'Érvénytelen célpont!' : 'Nincs hatótávon belül!');
+        const inRange = isTargetInRange(origin, coord, selectedSkill, activeUnit.baseStats.rng);
+        gameStore.showToast(inRange ? 'Érvénytelen célpont!' : 'Nincs hatótávon belül — lépj közelebb!');
         return;
       }
       const prev = buildPreview(battle, {
@@ -387,13 +392,14 @@ export const CombatView: React.FC = () => {
       return;
     }
 
-    // Smart direct attack if tapping an enemy in MOV + RNG
+    // Smart direct attack if tapping an enemy in MOV + effective RNG
     if (unitOnTile && unitOnTile.faction === 'enemy') {
       const atkSkill = SKILLS.basic_attack;
+      const atkRng = getEffectiveSkillRange(activeUnit, atkSkill);
       const origin = stagedMove ?? activeUnit.coord;
       let moveDest = origin;
-      if (manhattan(origin, coord) > atkSkill.rng) {
-        const adj = moveTiles.filter((t) => manhattan(t, coord) <= atkSkill.rng);
+      if (manhattan(origin, coord) > atkRng) {
+        const adj = moveTiles.filter((t) => manhattan(t, coord) <= atkRng);
         if (adj.length > 0) {
           moveDest = adj.sort((a, b) => manhattan(a, origin) - manhattan(b, origin))[0];
           setStagedMove(moveDest);
@@ -437,6 +443,14 @@ export const CombatView: React.FC = () => {
 
   const confirmPreview = () => {
     if (!battle.preview || !canConfirmPreview || wasRecentWordInspect(450)) return;
+    if (pendingSBreakUnitId) {
+      const sbId = pendingSBreakUnitId;
+      setPendingSBreakUnitId(null);
+      gameStore.mutateBattle((b) => {
+        triggerSBreak(b, sbId);
+      });
+      return;
+    }
     if (battle.preview.command === 'move' || battle.preview.command === 'wait') sfx.confirm();
 
     const p = battle.preview;
@@ -448,6 +462,7 @@ export const CombatView: React.FC = () => {
   const cancelPreview = () => {
     sfx.cancel();
     previewIsAutoRef.current = false;
+    setPendingSBreakUnitId(null);
     setTab('menu');
     setStagedMove(null);
     updatePreview(null);
@@ -494,7 +509,7 @@ export const CombatView: React.FC = () => {
       for (let r = 0; r < battle.grid.rows; r++) {
         for (let c = 0; c < battle.grid.cols; c++) {
           const tc = { col: c, row: r };
-          if (!isTargetInRange(origin, tc, sk)) continue;
+          if (!isTargetInRange(origin, tc, sk, activeUnit.baseStats.rng)) continue;
           const hits = rawPool.filter((u) => splashHit(tc, u.coord)).length;
           if (hits === 0) continue;
           const direct = rawPool.some((u) => sameCoord(u.coord, tc));
@@ -521,7 +536,7 @@ export const CombatView: React.FC = () => {
       }
     } else {
       const inRangeUnits = rawPool
-        .filter((u) => isTargetInRange(origin, u.coord, sk))
+        .filter((u) => isTargetInRange(origin, u.coord, sk, activeUnit.baseStats.rng))
         .sort((a, b) => manhattan(origin, a.coord) - manhattan(origin, b.coord));
       for (const u of inRangeUnits) {
         if (!isValidSingleTarget(battle.units, activeUnit, sk, u.coord, stagedMove)) continue;
@@ -543,7 +558,7 @@ export const CombatView: React.FC = () => {
         for (let r = 0; r < battle.grid.rows; r++) {
           for (let c = 0; c < battle.grid.cols; c++) {
             const tc = { col: c, row: r };
-            if (!isTargetInRange(origin, tc, sk)) continue;
+            if (!isTargetInRange(origin, tc, sk, activeUnit.baseStats.rng)) continue;
             const prev = buildPreview(battle, {
               command,
               stagedMoveCoord: stagedMove,
@@ -572,10 +587,14 @@ export const CombatView: React.FC = () => {
         sk.aoeShape === 'line' &&
         rawPool.some(
           (u) =>
-            isTargetInRange(origin, u.coord, sk) &&
+            isTargetInRange(origin, u.coord, sk, activeUnit.baseStats.rng) &&
             isLineBlockedByBarricade(battle.grid, origin, u.coord, sk.aoeLength)
         );
-      gameStore.showToast(anyBlockedLine ? 'Akadály van az útjában!' : 'Nincs célpont hatótávon belül!');
+      gameStore.showToast(
+        anyBlockedLine
+          ? 'Barikád takarja a célvonalat!'
+          : 'Nincs célpont hatótávon belül — lépj közelebb!'
+      );
       return;
     }
 
@@ -596,10 +615,72 @@ export const CombatView: React.FC = () => {
 
   const handleSBreak = (unitId: string) => {
     if (isOverlayOpen || wasRecentWordInspect(450)) return;
-    gameStore.mutateBattle((b) => {
-      triggerSBreak(b, unitId);
-    });
+    if (pendingSBreakUnitId === unitId) {
+      setPendingSBreakUnitId(null);
+      gameStore.mutateBattle((b) => {
+        triggerSBreak(b, unitId);
+      });
+      return;
+    }
+    const preview = buildSBreakPreview(battle, unitId);
+    if (!preview) return;
+    sfx.move();
+    setPendingSBreakUnitId(unitId);
+    updatePreview(preview);
   };
+
+  const handleCanvasHover = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType !== 'mouse' || isOverlayOpen) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const coord = pixelToTile(e.clientX - rect.left, e.clientY - rect.top, metricsRef.current);
+    if (coord) setInspectedTile(coord);
+  };
+
+  useEffect(() => {
+    if (!battle || !isPlayerTurn || isOverlayOpen || showCutIn) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'Escape') {
+        if (pendingSBreakUnitId || battle.preview) {
+          e.preventDefault();
+          cancelPreview();
+        } else if (tab !== 'menu') {
+          e.preventDefault();
+          setTab('menu');
+        }
+        return;
+      }
+      if (e.key === 'Enter' && battle.preview && canConfirmPreview) {
+        e.preventDefault();
+        confirmPreview();
+        return;
+      }
+      if (tab !== 'menu' && !pendingSBreakUnitId) return;
+      if (e.key === '1') {
+        e.preventDefault();
+        setPendingSBreakUnitId(null);
+        setTab('menu');
+        updatePreview(buildPreview(battle, { command: 'move', stagedMoveCoord: stagedMove }));
+      } else if (e.key === '2') {
+        e.preventDefault();
+        pickSkill('basic_attack');
+      } else if (e.key === '3') {
+        e.preventDefault();
+        setTab('craft');
+      } else if (e.key === '4' && activeUnit && activeUnit.artIds.length > 0) {
+        e.preventDefault();
+        setTab('art');
+      } else if (e.key === '5') {
+        e.preventDefault();
+        setTab('item');
+      } else if (e.key === '6') {
+        e.preventDefault();
+        handleWait();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [battle, isPlayerTurn, isOverlayOpen, showCutIn, tab, pendingSBreakUnitId, stagedMove, canConfirmPreview, activeUnit]);
 
   const zeroCost = battle.activeTurnBonus === 'zero_cost';
 
@@ -630,7 +711,12 @@ export const CombatView: React.FC = () => {
               </div>
             )}
           <div className="combat-canvas-wrap">
-            <canvas ref={canvasRef} className="combat-canvas" onPointerDown={handleCanvasTap} />
+            <canvas
+              ref={canvasRef}
+              className="combat-canvas"
+              onPointerDown={handleCanvasTap}
+              onPointerMove={handleCanvasHover}
+            />
             <div className="combat-turn-banner">
               {activeUnit ? (
                 <>
@@ -657,7 +743,12 @@ export const CombatView: React.FC = () => {
                   : [];
                 return (
                   <span style={{ marginLeft: 8, color: '#D6C5A1', fontWeight: 500 }}>
-                    · {occ ? `${occ.nameHu} ${occ.hp}/${occ.baseStats.maxHp} HP` : tName}
+                    ·{' '}
+                    {occ
+                      ? `${occ.nameHu} ${occ.hp}/${occ.baseStats.maxHp} HP${
+                          occ.faction === 'ally' ? ` · EP ${occ.ep} · CP ${occ.cp}` : ''
+                        }`
+                      : tName}
                     {weaknesses.length > 0 && (
                       <span style={{ marginLeft: 6, color: '#FACC15' }}>
                         (Gyenge: {weaknesses.join(', ')})
@@ -684,6 +775,11 @@ export const CombatView: React.FC = () => {
               {battle.preview ? (
                 battle.preview.perTargetEstimates.length > 0 ? (
                   <span>
+                    {pendingSBreakUnitId && (
+                      <span style={{ color: '#F0CA72', marginRight: 6 }}>
+                        S! {battle.units[pendingSBreakUnitId]?.nameHu} · Közbeszólás:
+                      </span>
+                    )}
                     <strong>
                       {battle.preview.perTargetEstimates.map((est, idx) => {
                         const t = battle.units[est.unitId];
@@ -999,12 +1095,14 @@ export const CombatView: React.FC = () => {
                   disabled={!isPlayerTurn}
                   onClick={() => {
                     if (!wasRecentWordInspect(450)) {
+                      setPendingSBreakUnitId(null);
                       setTab('menu');
                       updatePreview(buildPreview(battle, { command: 'move', stagedMoveCoord: stagedMove }));
                     }
                   }}
                 >
                   <HuText sentenceId="ui.cmd.move" interactionContext="inside-button" trackEncounter={false} />
+                  {bilingual && <span className="cmd-btn-en">Move · 1</span>}
                 </button>
                 <button
                   type="button"
@@ -1013,6 +1111,7 @@ export const CombatView: React.FC = () => {
                   onClick={() => pickSkill('basic_attack')}
                 >
                   <HuText sentenceId="ui.cmd.attack" interactionContext="inside-button" trackEncounter={false} />
+                  {bilingual && <span className="cmd-btn-en">Attack · 2</span>}
                 </button>
                 <button
                   type="button"
@@ -1021,6 +1120,7 @@ export const CombatView: React.FC = () => {
                   onClick={() => !wasRecentWordInspect(450) && setTab('craft')}
                 >
                   <HuText sentenceId="ui.cmd.craft" interactionContext="inside-button" trackEncounter={false} />
+                  {bilingual && <span className="cmd-btn-en">Craft · 3</span>}
                 </button>
                 {(() => {
                   const showArtsLocked =
@@ -1037,7 +1137,10 @@ export const CombatView: React.FC = () => {
                       {showArtsLocked ? (
                         <span>🔒 Eszme (2. sz.)</span>
                       ) : (
-                        <HuText sentenceId="ui.cmd.art" interactionContext="inside-button" trackEncounter={false} />
+                        <>
+                          <HuText sentenceId="ui.cmd.art" interactionContext="inside-button" trackEncounter={false} />
+                          {bilingual && <span className="cmd-btn-en">Art · 4</span>}
+                        </>
                       )}
                     </button>
                   );
@@ -1049,6 +1152,7 @@ export const CombatView: React.FC = () => {
                   onClick={() => !wasRecentWordInspect(450) && setTab('item')}
                 >
                   <HuText sentenceId="ui.cmd.item" interactionContext="inside-button" trackEncounter={false} />
+                  {bilingual && <span className="cmd-btn-en">Item · 5</span>}
                 </button>
                 <button
                   type="button"
@@ -1057,6 +1161,7 @@ export const CombatView: React.FC = () => {
                   onClick={handleWait}
                 >
                   <HuText sentenceId="ui.cmd.wait" interactionContext="inside-button" trackEncounter={false} />
+                  {bilingual && <span className="cmd-btn-en">Wait · 6</span>}
                 </button>
               </div>
             )}

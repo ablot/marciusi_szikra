@@ -1233,9 +1233,9 @@ export const MAPS: Record<string, MapDef> = {
           return {
             setFlag: 'secret_buda_chest',
             discoverSecretId: f.secret_buda_chest ? undefined : 'secret_buda_chest',
-            grantPartyBonus: f.secret_buda_chest ? undefined : { startCp: 35 },
+            grantPartyBonus: f.secret_buda_chest ? undefined : { startCp: 15 },
             grantItem: f.secret_buda_chest ? undefined : { id: 'kave', qty: 2 },
-            toastHu: f.secret_buda_chest ? undefined : 'Rejtett láda! +35 kezdő CP',
+            toastHu: f.secret_buda_chest ? undefined : 'Rejtett láda! +15 kezdő CP',
             lines: [{ sentenceId: 'exp.buda.locked_chest_open', speaker: 'Kinyitott láda', portraitId: 'petofi', emotion: 'happy' }],
           };
         },

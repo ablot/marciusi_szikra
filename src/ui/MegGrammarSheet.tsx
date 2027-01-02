@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '@/language/LanguageContext';
 import { CEFR_COLORS, POS_LABELS } from '@/language/types';
+import { useEscapeToClose } from './useEscapeToClose';
 
 export const MegGrammarSheet: React.FC = () => {
   const { overlay, closeOverlay, selectSheetToken, toggleSaveWord, learner, speech } = useLanguage();
@@ -10,6 +11,8 @@ export const MegGrammarSheet: React.FC = () => {
   useEffect(() => {
     setFocusedGrammarId(null);
   }, [currentSentenceId]);
+
+  useEscapeToClose(overlay.kind === 'meg-sheet', closeOverlay);
 
   if (overlay.kind !== 'meg-sheet') return null;
 
@@ -33,7 +36,7 @@ export const MegGrammarSheet: React.FC = () => {
     >
       <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, rowGap: 4, flexWrap: 'wrap', minWidth: 0 }}>
             <span className="sheet-title">Mondatelemzés · Még</span>
             <span
               style={{
@@ -75,8 +78,16 @@ export const MegGrammarSheet: React.FC = () => {
         <div className="sheet-body">
           <div className="meg-two-col">
             {/* Left column: Sentence chips, translations, focused word */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ fontSize: '0.72rem', color: '#5C4838', fontWeight: 600 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: '0.72rem',
+                  color: '#5C4838',
+                  fontWeight: 600,
+                  paddingRight: 8,
+                  lineHeight: 1.35,
+                }}
+              >
                 Koppints bármelyik szóra · Tap any word to inspect:
               </div>
 
@@ -222,8 +233,17 @@ export const MegGrammarSheet: React.FC = () => {
             </div>
 
             {/* Right column: Grammar Cards & Historical Note */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
-              <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#5C4838', fontWeight: 700 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4, minWidth: 0, paddingRight: 4 }}>
+              <div
+                style={{
+                  fontSize: '0.72rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  color: '#5C4838',
+                  fontWeight: 700,
+                  paddingRight: 6,
+                }}
+              >
                 Nyelvtani magyarázat · Grammar Highlights ({sentence.grammarPoints.length})
               </div>
 
@@ -270,17 +290,26 @@ export const MegGrammarSheet: React.FC = () => {
                   {sentence.historicalNote}
                 </div>
               )}
-
-              <button
-                type="button"
-                className="menu-btn menu-btn--secondary"
-                style={{ minHeight: 40, fontSize: '0.84rem', marginTop: 4 }}
-                onClick={() => closeOverlay()}
-              >
-                Vissza a játékhoz · Back to Game
-              </button>
             </div>
           </div>
+        </div>
+
+        <div
+          style={{
+            padding: '10px 14px 12px',
+            borderTop: '1px solid #D6C5A1',
+            background: 'var(--parchment-mid)',
+            flexShrink: 0,
+          }}
+        >
+          <button
+            type="button"
+            className="menu-btn menu-btn--secondary"
+            style={{ width: '100%', minHeight: 40, fontSize: '0.84rem' }}
+            onClick={() => closeOverlay()}
+          >
+            Vissza a játékhoz · Back to Game
+          </button>
         </div>
       </div>
     </div>

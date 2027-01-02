@@ -167,13 +167,12 @@ CHARACTERS: dict[str, dict] = {
         "layers": [
             ("body/bodies/female", None, None),
             ("head/heads/human/female", None, None),
-            ("hair/wavy/adult/bg", None, "#4A2E1E"),
             ("feet/shoes/basic/thin", None, "#241B18"),
             ("legs/skirts/plain/thin", "forest", "#3B5641"),
             ("torso/clothes/blouse_longsleeve/female", "white", "#F5F0E6"),
             ("dress/bodice/female", "forest", None),
             ("neck/cravat/thin", "maroon", "#A32234"),
-            ("hair/wavy/adult/fg", None, "#4A2E1E"),
+            ("hair/bangs_bun/adult", None, "#4A2E1E"),
         ],
     },
     "jokai": {
@@ -312,14 +311,14 @@ CHARACTERS: dict[str, dict] = {
     "roza": {
         "combat": True, "kokarda": True,
         "layers": [
+            ("hair/princess/adult/bg", None, "#221814"),
             ("body/bodies/female", None, None),
             ("head/heads/human/female", None, None),
-            ("hair/braid/adult/bg", None, "#221814"),
             ("feet/shoes/basic/thin", None, "#1F1816"),
             ("legs/skirts/plain/thin", "maroon", "#7A2034"),
             ("torso/clothes/blouse_longsleeve/female", "white", "#F5F0E6"),
             ("dress/bodice/female", "maroon", None),
-            ("hair/braid/adult/fg", None, "#221814"),
+            ("hair/princess/adult/fg", None, "#221814"),
         ],
     },
     "waiter": {
@@ -400,15 +399,15 @@ CHARACTERS: dict[str, dict] = {
     "kofa": {
         "combat": False, "kokarda": False,
         "layers": [
+            ("hair/ponytail/adult/bg", None, "#4A3322"),
             ("body/bodies/female", None, None),
             ("head/heads/human/female", None, None),
-            ("hair/braid/adult/bg", None, "#4A3322"),
             ("feet/shoes/basic/thin", None, "#241B18"),
             ("legs/skirts/plain/thin", "maroon", "#6E2D2F"),
             ("torso/clothes/blouse_longsleeve/female", "white", "#F5F0E6"),
             ("dress/bodice/female", "maroon", None),
             ("torso/aprons/apron/female", "white", "#F6F3EC"),
-            ("hair/braid/adult/fg", None, "#4A3322"),
+            ("hair/ponytail/adult/fg", None, "#4A3322"),
         ],
     },
     "apprentice": {

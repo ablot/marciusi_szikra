@@ -330,6 +330,48 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
   ),
 
   // === LANDERER-NYOMDA (A2–B1) ===
+  'exp.nyomda.enter_press': hu(
+    'exp.nyomda.enter_press',
+    'B1',
+    'Landerer úr, a nép nevében kinyomtatjuk a tizenkét pontot és a Nemzeti dalt!',
+    'Mr. Landerer, in the name of the people we will print the Twelve Points and the National Song!',
+    {
+      Landerer: { lemma: 'Landerer', pos: 'noun', gloss: 'Landerer (printer)' },
+      úr: { lemma: 'úr', pos: 'noun', gloss: 'Mr. / sir' },
+      nép: { lemma: 'nép', pos: 'noun', gloss: 'people / nation' },
+      nevében: { lemma: 'név', pos: 'noun', gloss: 'in the name of', m: [['nev-', 'stem', 'name', undefined, 'név → nev-'], ['-é', 'possessive', 'its'], ['-ben', 'case', 'in']], harmony: ['front-unrounded', 'Front vowels e/é → -ben.'] },
+      kinyomtatjuk: { lemma: 'kinyomtat', pos: 'verb', gloss: 'we print (def.)', m: [['ki-', 'coverb', 'out / perf.'], ['nyomtat', 'stem', 'print'], ['-juk', 'person-agreement', '1pl def.']], conj: { type: 'definite', person: '1pl', tenseMood: 'present', triggerNote: 'Definite -juk matches "a tizenkét pontot és a Nemzeti dalt".' } },
+      tizenkét: { lemma: 'tizenkettő', pos: 'num', gloss: 'twelve' },
+      pontot: { lemma: 'pont', pos: 'noun', gloss: 'point (acc.)', m: [['pont', 'stem', 'point'], ['-ot', 'case', 'acc.']] },
+      Nemzeti: { lemma: 'nemzeti', pos: 'adj', gloss: 'National', m: [['nemzet', 'stem', 'nation'], ['-i', 'derivational', 'adj.']] },
+      dalt: { lemma: 'dal', pos: 'noun', gloss: 'song (acc.)', m: [['dal', 'stem', 'song'], ['-t', 'case', 'acc.']] },
+    },
+    {
+      register: 'magazas',
+      historicalNote: 'Inside Landerer & Heckenast\'s printing shop on Hatvani Street, the revolutionaries famously invoked the name of the people before seizing the press to print the uncensored Twelve Points and National Song.',
+      grammar: [
+        gp('g1', 'possessive', 'Possessive + Case: a nép nevében', 'B1', ['t4', 't5', 't6'], 'Hungarian stacks -é (its) + -ben (in) on the shortened stem nev-: "in the name of the people."'),
+        gp('g2', 'definite-conjugation', 'Definite 1pl: kinyomtatjuk', 'B1', ['t7', 't8', 't10'], 'Because the objects are specific ("a tizenkét pontot és a Nemzeti dalt"), kinyomtat takes definite -juk.'),
+      ],
+    }
+  ),
+
+  'exp.nyomda.landerer_wait': hu(
+    'exp.nyomda.landerer_wait',
+    'A2',
+    'Még korán van! Előbb gyűjtsétek össze a diákokat az Egyetem téren!',
+    'It is still early! First gather the students at University Square!',
+    {
+      korán: { lemma: 'korán', pos: 'adv', gloss: 'early' },
+      Előbb: { lemma: 'előbb', pos: 'adv', gloss: 'first / earlier' },
+      gyűjtsétek: { lemma: 'összegyűjt', pos: 'verb', gloss: 'gather! (2pl def. imp.)', m: [['gyűjt', 'stem', 'collect'], ['-s', 'tense-mood', 'imp.'], ['-étek', 'person-agreement', '2pl def.']], linkedIds: ['t7'] },
+      össze: { lemma: 'összegyűjt', pos: 'coverb', gloss: 'together', linkedIds: ['t6'] },
+      diákokat: { lemma: 'diák', pos: 'noun', gloss: 'students (pl. acc.)', m: [['diák', 'stem', 'student'], ['-ok', 'plural', 'pl.'], ['-at', 'case', 'acc.']] },
+      Egyetem: { lemma: 'egyetem', pos: 'noun', gloss: 'University' },
+      téren: { lemma: 'tér', pos: 'noun', gloss: 'at the square', m: [['tér', 'stem', 'square'], ['-en', 'case', 'on/at']] },
+    }
+  ),
+
   'exp.nyomda.typesetter': hu(
     'exp.nyomda.typesetter',
     'B1',
@@ -391,6 +433,37 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
   ),
 
   // === MÚZEUMKERT & DUNA-PART / HAJÓHÍD (B1–B2) ===
+  'exp.muzeum.irinyi_wait': hu(
+    'exp.muzeum.irinyi_wait',
+    'A2',
+    'A tömeg még a nyomdánál van! Előbb nyomtassuk ki a tizenkét pontot!',
+    'The crowd is still at the press! First let us print the Twelve Points!',
+    {
+      tömeg: { lemma: 'tömeg', pos: 'noun', gloss: 'crowd' },
+      nyomdánál: { lemma: 'nyomda', pos: 'noun', gloss: 'at the press', m: [['nyomdá', 'stem', 'press'], ['-nál', 'case', 'at/by']] },
+      Előbb: { lemma: 'előbb', pos: 'adv', gloss: 'first / before' },
+      nyomtassuk: { lemma: 'kinyomtat', pos: 'verb', gloss: 'let us print (1pl def. imp.)', m: [['nyomtat', 'stem', 'print'], ['-s', 'tense-mood', 'imp.'], ['-uk', 'person-agreement', '1pl def.']], linkedIds: ['t10'] },
+      ki: { lemma: 'kinyomtat', pos: 'coverb', gloss: 'out / completely', linkedIds: ['t9'] },
+      tizenkét: { lemma: 'tizenkettő', pos: 'num', gloss: 'twelve' },
+      pontot: { lemma: 'pont', pos: 'noun', gloss: 'point (acc.)', m: [['pont', 'stem', 'point'], ['-ot', 'case', 'acc.']] },
+    }
+  ),
+
+  'exp.hajohid.bridge_closed': hu(
+    'exp.hajohid.bridge_closed',
+    'A2',
+    'Állj! A hajóhíd zárva van. Még nem kelhettek át Budára!',
+    'Halt! The pontoon bridge is closed. You may not cross to Buda yet!',
+    {
+      Állj: { lemma: 'áll', pos: 'verb', gloss: 'halt / stop! (imp.)' },
+      hajóhíd: { lemma: 'hajóhíd', pos: 'noun', gloss: 'pontoon bridge' },
+      zárva: { lemma: 'bezár', pos: 'adv', gloss: 'closed', m: [['zár', 'stem', 'close'], ['-va', 'derivational', 'participle']] },
+      kelhettek: { lemma: 'átkel', pos: 'verb', gloss: 'you (pl.) may cross', m: [['kel', 'stem', 'cross'], ['-het', 'derivational', 'may/can'], ['-tek', 'person-agreement', '2pl']], linkedIds: ['t11'] },
+      át: { lemma: 'átkel', pos: 'coverb', gloss: 'across', linkedIds: ['t10'] },
+      Budára: { lemma: 'Buda', pos: 'noun', gloss: 'to Buda', m: [['Budá', 'stem', 'Buda'], ['-ra', 'case', 'onto/to']] },
+    }
+  ),
+
   'exp.hajohid.boatman': hu(
     'exp.hajohid.boatman',
     'B1',
@@ -877,6 +950,77 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
         gp('g1', 'definite-conjugation', 'Definite -ja Targeting "a győztes pesti népet"', 'B1', ['t7', 't11'], 'Because the object is definite ("a ... népet"), vár takes definite 3sg -ja.'),
         gp('g2', 'derivation', 'Street & City Suffix -i: Kerepesi, pesti', 'A2', ['t5', 't10'], 'Both street names (Kerepesi út) and city adjectives (pesti nép) use the -i suffix.'),
       ],
+    }
+  ),
+
+  // === Post-battle fallback dialogue lines (unique per defeated encounter) ===
+  'exp.egyetem.censor_defeated': hu(
+    'exp.egyetem.censor_defeated',
+    'A2',
+    'A cenzor emberei meghátráltak — az Egyetem tér a diákoké!',
+    "The censor's men have pulled back — University Square belongs to the students!",
+    {
+      cenzor: { lemma: 'cenzor', pos: 'noun', gloss: 'censor' },
+      emberei: { lemma: 'ember', pos: 'noun', gloss: 'his men', m: [['ember', 'stem', 'person/man'], ['-ei', 'possessive', 'his (pl.)']] },
+      meghátráltak: { lemma: 'meghátrál', pos: 'verb', gloss: 'they retreated', m: [['meg-', 'coverb', 'perf.'], ['hátrál', 'stem', 'step back'], ['-t', 'tense-mood', 'past'], ['-ak', 'person-agreement', '3pl']] },
+      Egyetem: { lemma: 'egyetem', pos: 'noun', gloss: 'university' },
+      diákoké: { lemma: 'diák', pos: 'noun', gloss: "the students'", m: [['diák', 'stem', 'student'], ['-ok', 'plural', 'pl.'], ['-é', 'derivational', 'belonging to']] },
+    },
+    {
+      grammar: [gp('g1', 'possessive', 'Standalone Possessive -é: a diákoké', 'A2', ['t10'], 'Adding -é turns a noun into "belongs to X": a diákoké = "the students\'".')],
+    }
+  ),
+
+  'exp.nyomda.krenn_defeated': hu(
+    'exp.nyomda.krenn_defeated',
+    'B1',
+    'A nyomda szabad! A friss röplapok már a tömeg kezében vannak.',
+    'The printing press is free! Fresh leaflets are already in the hands of the crowd.',
+    {
+      nyomda: { lemma: 'nyomda', pos: 'noun', gloss: 'printing press' },
+      röplapok: { lemma: 'röplap', pos: 'noun', gloss: 'leaflets', m: [['röplap', 'stem', 'leaflet'], ['-ok', 'plural', 'pl.']] },
+      tömeg: { lemma: 'tömeg', pos: 'noun', gloss: 'crowd' },
+      kezében: { lemma: 'kéz', pos: 'noun', gloss: 'in the hand of', m: [['kez-', 'stem', 'hand'], ['-é', 'possessive', 'its'], ['-ben', 'case', 'in']] },
+    },
+    {
+      grammar: [gp('g1', 'possessive', 'Vowel Shortening: kéz → kezében', 'B1', ['t11'], 'Like víz → vízben / kéz → kezében, several nouns shorten their long vowel before suffixes.')],
+    }
+  ),
+
+  'exp.hajohid.guard_defeated': hu(
+    'exp.hajohid.guard_defeated',
+    'B1',
+    'A hídi őrség félreállt; szabad az út át a Dunán Budára!',
+    'The bridge guard stepped aside; the road across the Danube to Buda is open!',
+    {
+      hídi: { lemma: 'hídi', pos: 'adj', gloss: 'bridge (adj.)', m: [['híd', 'stem', 'bridge'], ['-i', 'derivational', 'adj.']] },
+      őrség: { lemma: 'őrség', pos: 'noun', gloss: 'guard' },
+      félreállt: { lemma: 'félreáll', pos: 'verb', gloss: 'stepped aside', m: [['félre-', 'coverb', 'aside'], ['áll', 'stem', 'stand'], ['-t', 'tense-mood', 'past']] },
+      út: { lemma: 'út', pos: 'noun', gloss: 'road / way' },
+      át: { lemma: 'át', pos: 'coverb', gloss: 'across / through' },
+      Dunán: { lemma: 'Duna', pos: 'noun', gloss: 'on/across the Danube', m: [['Duná-', 'stem', 'Danube'], ['-n', 'case', 'on']] },
+      Budára: { lemma: 'Buda', pos: 'noun', gloss: 'to Buda', m: [['Budá-', 'stem', 'Buda'], ['-ra', 'case', 'onto/to']] },
+    },
+    {
+      grammar: [gp('g1', 'case-ending', 'Final Vowel Lengthening: Duna → Dunán, Buda → Budára', 'A2', ['t11', 't12'], 'Nouns ending in -a or -e lengthen it to -á/-é before case endings.')],
+    }
+  ),
+
+  'exp.buda.krenn_defeated': hu(
+    'exp.buda.krenn_defeated',
+    'B2',
+    'Krenn kapitány tisztelegve félreállt — előre a József-kaszárnyához!',
+    'Captain Krenn saluted and stepped aside — onward to the Joseph Barracks!',
+    {
+      Krenn: { lemma: 'Krenn', pos: 'noun', gloss: 'Krenn' },
+      kapitány: { lemma: 'kapitány', pos: 'noun', gloss: 'captain' },
+      tisztelegve: { lemma: 'tiszteleg', pos: 'adv', gloss: 'saluting', m: [['tiszteleg', 'stem', 'salute'], ['-ve', 'derivational', 'while -ing']] },
+      félreállt: { lemma: 'félreáll', pos: 'verb', gloss: 'stepped aside', m: [['félre-', 'coverb', 'aside'], ['áll', 'stem', 'stand'], ['-t', 'tense-mood', 'past']] },
+      előre: { lemma: 'előre', pos: 'adv', gloss: 'forward / onward' },
+      'József-kaszárnyához': { lemma: 'József-kaszárnya', pos: 'noun', gloss: 'to the Joseph Barracks', m: [['József', 'stem', 'Joseph'], ['kaszárnyá-', 'stem', 'barracks'], ['-hoz', 'case', 'to (allative)']] },
+    },
+    {
+      grammar: [gp('g1', 'derivation', 'Adverbial Participle -va/-ve: tisztelegve', 'B2', ['t3'], 'Attaching -va/-ve turns a verb into "while doing X" — very common in narrative descriptions.')],
     }
   ),
 };

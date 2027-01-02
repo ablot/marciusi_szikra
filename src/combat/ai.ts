@@ -26,9 +26,13 @@ export function chooseEnemyAction(state: BattleState, actor: CombatUnit): AiDeci
 
   let bestScore = -Infinity;
   let bestDecision: AiDecision | null = null;
+  let bestInstantScore = -Infinity;
+  let bestInstantDecision: AiDecision | null = null;
+  const isCriticallyInjured = actor.hp < actor.baseStats.maxHp * 0.3;
 
   for (const mCoord of moveTiles) {
     for (const skill of candidateSkills) {
+      const startsCast = skill.kind === 'art' && skill.castDelay > 0;
       for (const target of allies) {
         const dist = manhattan(mCoord, target.coord);
         if (skill.aoeShape !== 'line' && skill.aoeShape !== 'cone' && dist > skill.rng) continue;
@@ -58,6 +62,16 @@ export function chooseEnemyAction(state: BattleState, actor: CombatUnit): AiDeci
         if (state.grid.tiles[mCoord.row][mCoord.col].type === 'hazard') score -= 18;
         if (skill.kind === 'art') score += 5;
 
+        if (!startsCast && score > bestInstantScore) {
+          bestInstantScore = score;
+          bestInstantDecision = { moveCoord: mCoord, skillId: skill.id, targetCoord: target.coord };
+        }
+
+        // Avoid starting a vulnerable cast when critically injured and an instant attack/craft is available
+        if (isCriticallyInjured && startsCast) {
+          score -= 18;
+        }
+
         if (score > bestScore) {
           bestScore = score;
           bestDecision = { moveCoord: mCoord, skillId: skill.id, targetCoord: target.coord };
@@ -66,6 +80,9 @@ export function chooseEnemyAction(state: BattleState, actor: CombatUnit): AiDeci
     }
   }
 
+  if (isCriticallyInjured && bestInstantDecision && bestInstantScore >= bestScore) {
+    return bestInstantDecision;
+  }
   if (bestDecision) return bestDecision;
 
   // Otherwise march closer to the nearest ally

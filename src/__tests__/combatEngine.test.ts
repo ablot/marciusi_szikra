@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { computeATDelay, computeATPreview } from '@/combat/atBar';
 import {
+  advanceToNextTurn,
   buildPreview,
   commitPlayerAction,
   createBattleState,
+  isValidSingleTarget,
+  resolveEnemyTurn,
   triggerSBreak,
 } from '@/combat/battleEngine';
+import { chooseEnemyAction } from '@/combat/ai';
 import { ENCOUNTERS } from '@/combat/data/encounters';
 import { getAffectedTiles, buildGridFromRows } from '@/combat/grid';
 import { computeDelayAT } from '@/combat/formulas';
@@ -169,5 +173,356 @@ describe('Trails-in-the-Sky Tactical Combat Engine', () => {
     expect(triggerSBreak(state, 'petofi')).toBe(false);
     expect(petofi.cp).toBe(150);
     expect(state.turnBonusQueue).toEqual(queueBefore);
+  });
+
+  it('rejects Irinyi-gyufa against enemy tiles without decrementing inventory or ending the turn', () => {
+    const state = createBattleState(ENCOUNTERS.egyetem_tutorial, undefined, { kave: 2, kotszer: 2, gyufa: 2 });
+    state.activeUnitId = 'petofi';
+    state.phase = 'PLAYER_INPUT';
+    const petofi = state.units.petofi;
+    petofi.coord = { col: 3, row: 2 };
+    const enemy = Object.values(state.units).find((u) => u.faction === 'enemy')!;
+    enemy.coord = { col: 4, row: 2 };
+    const turnBefore = state.turnNumber;
+
+    expect(isValidSingleTarget(state.units, petofi, { id: 'item_gyufa', aoeShape: 'single', targetFilter: 'ally' } as never, enemy.coord)).toBe(false);
+
+    const preview = buildPreview(state, {
+      command: 'item',
+      stagedMoveCoord: null,
+      skillId: 'item_gyufa',
+      targetCoord: enemy.coord,
+    });
+    expect(preview).toBeNull();
+
+    const forged = {
+      actorId: 'petofi',
+      stagedMoveCoord: null,
+      movePath: [],
+      command: 'item' as const,
+      skillId: 'item_gyufa',
+      targetCoord: enemy.coord,
+      affectedTiles: [enemy.coord],
+      perTargetEstimates: [],
+      projectedATBar: computeATPreview(state),
+    };
+    expect(commitPlayerAction(state, forged)).toBe(false);
+    expect(state.inventory.gyufa).toBe(2);
+    expect(state.activeUnitId).toBe('petofi');
+    expect(state.turnNumber).toBe(turnBefore);
+
+    // Valid self-target after a staged move works cleanly and restores EP/CP
+    const moveDest = { col: 2, row: 2 };
+    state.units.julia.coord = { col: 0, row: 5 };
+    petofi.ep = 10;
+    petofi.cp = 50;
+    const validPrev = buildPreview(state, {
+      command: 'item',
+      stagedMoveCoord: moveDest,
+      skillId: 'item_gyufa',
+      targetCoord: moveDest,
+    });
+    expect(validPrev).not.toBeNull();
+    expect(validPrev!.perTargetEstimates[0].unitId).toBe('petofi');
+    expect(commitPlayerAction(state, validPrev!)).toBe(true);
+    expect(state.inventory.gyufa).toBe(1);
+    expect(petofi.ep).toBe(45);
+    expect(petofi.cp).toBe(75);
+  });
+
+  it('handles pilvax_roham cleanly against an enemy adjacent north/south of Júlia and rejects tapping Júlia', () => {
+    const state = createBattleState(ENCOUNTERS.egyetem_tutorial);
+    state.activeUnitId = 'petofi';
+    state.phase = 'PLAYER_INPUT';
+    const petofi = state.units.petofi;
+    const julia = state.units.julia;
+    const enemies = Object.values(state.units).filter((u) => u.faction === 'enemy');
+    const besugo = enemies[0];
+    // Park other enemies far away so turn advances deterministically without accidental KOs ending early
+    enemies.slice(1).forEach((e, i) => {
+      e.coord = { col: 7, row: Math.min(5, i + 3) };
+    });
+
+    // Petőfi south of Besúgó, Júlia directly north (behind Besúgó)
+    petofi.coord = { col: 3, row: 3 };
+    besugo.coord = { col: 3, row: 2 };
+    julia.coord = { col: 3, row: 1 };
+    petofi.cp = 50;
+    besugo.hp = besugo.baseStats.maxHp;
+    besugo.casting = {
+      skillId: 'enemy_parancs',
+      targetCoord: petofi.coord,
+      affectedTiles: [petofi.coord],
+      recoveryDelay: 24,
+    };
+
+    // Wrong-faction click on Júlia behind Besúgó must fail safely (no CP lost, no no-op turn)
+    const wrongPrev = buildPreview(state, {
+      command: 'craft',
+      stagedMoveCoord: null,
+      skillId: 'pilvax_roham',
+      targetCoord: julia.coord,
+    });
+    expect(wrongPrev).toBeNull();
+
+    // Valid pilvax_roham against Besúgó directly south of Júlia
+    const validPrev = buildPreview(state, {
+      command: 'craft',
+      stagedMoveCoord: null,
+      skillId: 'pilvax_roham',
+      targetCoord: besugo.coord,
+    });
+    expect(validPrev).not.toBeNull();
+    expect(validPrev!.perTargetEstimates.map((e) => e.unitId)).toEqual([besugo.id]);
+
+    // Ensure a hit for deterministic damage & impede verification (override rngState not needed if checking log)
+    const committed = commitPlayerAction(state, validPrev!);
+    expect(committed).toBe(true);
+    expect(petofi.cp).toBe(25);
+    const hitOrMissLogged = state.log.some(
+      (l) => l.category === 'damage' && (l.text.includes(besugo.nameHu) || l.text.includes('mellément'))
+    );
+    expect(hitOrMissLogged).toBe(true);
+    if (besugo.hp < besugo.baseStats.maxHp) {
+      expect(besugo.casting).toBeNull();
+      expect(state.log.some((l) => l.category === 'impede')).toBe(true);
+    }
+  });
+
+  it('logs hp_heal turn bonus explicitly on casting-resolution turns', () => {
+    const state = createBattleState(ENCOUNTERS.nyomda_krenn);
+    const krenn = Object.values(state.units).find((u) => u.nameHu === 'Von Krenn')!;
+    Object.values(state.units).forEach((u) => {
+      u.at = 999;
+    });
+    krenn.at = 0;
+    krenn.hp = Math.max(1, krenn.baseStats.maxHp - 100);
+    krenn.casting = {
+      skillId: 'enemy_parancs',
+      targetCoord: state.units.petofi.coord,
+      affectedTiles: [state.units.petofi.coord],
+      recoveryDelay: 24,
+    };
+    state.turnBonusQueue = ['hp_heal', null, null, null, null, null, null, null, null, null, null, null];
+
+    const hpBefore = krenn.hp;
+    advanceToNextTurn(state);
+    const healed = krenn.hp - hpBefore;
+    expect(healed).toBeGreaterThan(0);
+    expect(
+      state.log.some(
+        (l) =>
+          l.category === 'bonus' &&
+          l.text.includes('Von Krenn') &&
+          l.text.includes(`+${healed} HP`) &&
+          l.text.includes('varázslás előtt')
+      )
+    ).toBe(true);
+  });
+
+  it('prefers instant attack/craft over enemy_parancs cast when critically injured', () => {
+    const state = createBattleState(ENCOUNTERS.nyomda_krenn);
+    const krenn = Object.values(state.units).find((u) => u.nameHu === 'Von Krenn')!;
+    krenn.coord = { col: 3, row: 2 };
+    krenn.ep = 50;
+    krenn.cp = 50;
+    // Spread allies so enemy_parancs only hits one ally (avoiding multi-target AoE tiebreak)
+    state.units.petofi.coord = { col: 2, row: 2 };
+    state.units.julia.coord = { col: 0, row: 5 };
+    state.units.jokai.coord = { col: 0, row: 0 };
+    state.units.vasvari.coord = { col: 7, row: 5 };
+    krenn.hp = Math.floor(krenn.baseStats.maxHp * 0.2);
+
+    const decision = chooseEnemyAction(state, krenn);
+    expect(decision.skillId).not.toBe('enemy_parancs');
+  });
+
+  it('rejects obstacle-blocked Lángszó line preview and commitPlayerAction without spending CP', () => {
+    const state = createBattleState(ENCOUNTERS.nyomda_krenn);
+    state.grid = buildGridFromRows([
+      '........',
+      '........',
+      '.....b..',
+      '........',
+      '........',
+      '........',
+    ]);
+    state.activeUnitId = 'petofi';
+    state.phase = 'PLAYER_INPUT';
+    const petofi = state.units.petofi;
+    petofi.coord = { col: 5, row: 1 };
+    petofi.cp = 50;
+    const krenn = Object.values(state.units).find((u) => u.nameHu === 'Von Krenn')!;
+    krenn.coord = { col: 5, row: 3 };
+    const hpBefore = krenn.hp;
+    const turnBefore = state.turnNumber;
+
+    const prev = buildPreview(state, {
+      command: 'craft',
+      stagedMoveCoord: null,
+      skillId: 'langszo',
+      targetCoord: krenn.coord,
+    });
+    expect(prev).toBeNull();
+
+    // Even a forged preview claiming Von Krenn's tile is affected must be refused
+    const forged = {
+      actorId: 'petofi',
+      stagedMoveCoord: null,
+      movePath: [],
+      command: 'craft' as const,
+      skillId: 'langszo',
+      targetCoord: krenn.coord,
+      affectedTiles: [krenn.coord],
+      perTargetEstimates: [],
+      projectedATBar: computeATPreview(state),
+    };
+    expect(commitPlayerAction(state, forged)).toBe(false);
+    expect(petofi.cp).toBe(50);
+    expect(krenn.hp).toBe(hpBefore);
+    expect(state.turnNumber).toBe(turnBefore);
+  });
+
+  it('refuses empty enemy-only AoE without spawnTile, while allowing Kénköd on empty ground', () => {
+    const state = createBattleState(ENCOUNTERS.egyetem_tutorial);
+    state.activeUnitId = 'jokai';
+    state.phase = 'PLAYER_INPUT';
+    const jokai = state.units.jokai;
+    jokai.coord = { col: 0, row: 0 };
+    jokai.ep = 60;
+    Object.values(state.units)
+      .filter((u) => u.faction === 'enemy')
+      .forEach((e, i) => {
+        e.coord = { col: 7, row: Math.min(5, 3 + i) };
+      });
+    const emptyTarget = { col: 3, row: 0 };
+    const turnBefore = state.turnNumber;
+
+    // Röplapzápor has no spawnTile and splashes 0 enemies -> blocked
+    const roplapPrev = buildPreview(state, {
+      command: 'art',
+      stagedMoveCoord: null,
+      skillId: 'roplap_zapor',
+      targetCoord: emptyTarget,
+    });
+    expect(roplapPrev).toBeNull();
+
+    const forgedRoplap = {
+      actorId: 'jokai',
+      stagedMoveCoord: null,
+      movePath: [],
+      command: 'art' as const,
+      skillId: 'roplap_zapor',
+      targetCoord: emptyTarget,
+      affectedTiles: [emptyTarget],
+      perTargetEstimates: [],
+      projectedATBar: computeATPreview(state),
+    };
+    expect(commitPlayerAction(state, forgedRoplap)).toBe(false);
+    expect(jokai.ep).toBe(60);
+    expect(state.turnNumber).toBe(turnBefore);
+
+    // Kénköd has spawnTile ('hazard') -> allowed on empty ground
+    const kenkodPrev = buildPreview(state, {
+      command: 'art',
+      stagedMoveCoord: null,
+      skillId: 'kenkod',
+      targetCoord: emptyTarget,
+    });
+    expect(kenkodPrev).not.toBeNull();
+    expect(commitPlayerAction(state, kenkodPrev!)).toBe(true);
+    expect(jokai.ep).toBe(38);
+  });
+
+  it('logs the delayed ally name without "Az ellenfél" or log.delay when an enemy uses enemy_sorkordon', () => {
+    const state = createBattleState(ENCOUNTERS.nyomda_krenn);
+    state.grid = buildGridFromRows([
+      '........',
+      '........',
+      '........',
+      '........',
+      '........',
+      '........',
+    ]);
+    const krenn = Object.values(state.units).find((u) => u.nameHu === 'Von Krenn')!;
+    const vasvari = state.units.vasvari;
+    const petofi = state.units.petofi;
+    const julia = state.units.julia;
+    const jokai = state.units.jokai;
+
+    // Position two heroes directly in line with Von Krenn so AI reliably chooses enemy_sorkordon
+    krenn.coord = { col: 5, row: 2 };
+    krenn.cp = 50;
+    krenn.ep = 0;
+    krenn.at = 0;
+    vasvari.coord = { col: 4, row: 2 };
+    petofi.coord = { col: 3, row: 2 };
+    julia.coord = { col: 0, row: 5 };
+    jokai.coord = { col: 0, row: 0 };
+    // Keep other enemies alive and far away
+    Object.values(state.units)
+      .filter((u) => u.faction === 'enemy' && u.id !== krenn.id)
+      .forEach((e, i) => {
+        e.coord = { col: 7, row: Math.min(5, i + 4) };
+        e.at = 500;
+      });
+    vasvari.hp = vasvari.baseStats.maxHp;
+    petofi.hp = petofi.baseStats.maxHp;
+    state.activeUnitId = krenn.id;
+    state.phase = 'ENEMY_THINKING';
+
+    resolveEnemyTurn(state);
+
+    const delayLogs = state.log.filter((l) => l.category === 'delay');
+    expect(delayLogs.length).toBeGreaterThan(0);
+    for (const entry of delayLogs) {
+      expect(entry.text).not.toContain('Az ellenfél');
+      expect(entry.sentenceId).toBeUndefined();
+      expect(entry.text).toMatch(/Késleltetés! (Vasvári|Petőfi) hátrébb került \(\+\d+ AT\)\./);
+    }
+    expect(delayLogs.some((l) => l.text.includes('Vasvári'))).toBe(true);
+  });
+
+  it('scales preview damage bounds and willKO by 1.5x on guaranteed crit turn bonus', () => {
+    const state = createBattleState(ENCOUNTERS.egyetem_tutorial);
+    state.activeUnitId = 'petofi';
+    state.phase = 'PLAYER_INPUT';
+    const petofi = state.units.petofi;
+    petofi.coord = { col: 3, row: 2 };
+    const enemy = Object.values(state.units).find((u) => u.faction === 'enemy')!;
+    enemy.coord = { col: 4, row: 2 };
+
+    state.activeTurnBonus = null;
+    const normalPreview = buildPreview(state, {
+      command: 'attack',
+      stagedMoveCoord: null,
+      skillId: 'basic_attack',
+      targetCoord: enemy.coord,
+    })!;
+    const normalEst = normalPreview.perTargetEstimates[0];
+
+    // Set enemy HP strictly between normal max and crit max
+    enemy.hp = Math.round(normalEst.maxAmount * 1.25);
+
+    const normalLethalCheck = buildPreview(state, {
+      command: 'attack',
+      stagedMoveCoord: null,
+      skillId: 'basic_attack',
+      targetCoord: enemy.coord,
+    })!.perTargetEstimates[0];
+    expect(normalLethalCheck.willKO).toBe(false);
+
+    state.activeTurnBonus = 'crit';
+    const critEst = buildPreview(state, {
+      command: 'attack',
+      stagedMoveCoord: null,
+      skillId: 'basic_attack',
+      targetCoord: enemy.coord,
+    })!.perTargetEstimates[0];
+
+    expect(critEst.critChance).toBe(1);
+    expect(critEst.minAmount).toBe(Math.round(normalEst.minAmount * 1.5));
+    expect(critEst.maxAmount).toBe(Math.round(normalEst.maxAmount * 1.5));
+    expect(critEst.willKO).toBe(true);
   });
 });

@@ -574,8 +574,148 @@ export const CORPUS_UI_COMBAT: Record<string, HuSentence> = {
   }),
 
   'item.kave.name': uiTerm('item.kave.name', 'Pilvax kávé', 'kávé', 'noun', 'Pilvax Coffee (+45% HP)', 'A1', [['kávé', 'stem', 'coffee']]),
+  'item.kave.desc': buildSentence({
+    id: 'item.kave.desc',
+    kind: 'skill-desc',
+    cefr: 'A2',
+    register: 'neutral',
+    en: 'Heals one ally\'s resolve and restores strength.',
+    tokens: [
+      w('Egy', 'egy', 'det', 'one'),
+      w('társ', 'társ', 'noun', 'ally / companion'),
+      w('eltökéltségét', 'eltökéltség', 'noun', 'resolve (poss.+acc.)', {
+        m: [
+          ['eltökéltség', 'stem', 'resolve'],
+          ['-é', 'possessive', 'their'],
+          ['-t', 'case', 'accusative'],
+        ],
+      }),
+      w('gyógyítja', 'gyógyít', 'verb', 'heals (def.)', {
+        m: [
+          ['gyógyít', 'stem', 'heal'],
+          ['-ja', 'person-agreement', '3sg def.'],
+        ],
+      }),
+      w('és', 'és', 'conj', 'and'),
+      w('erőt', 'erő', 'noun', 'strength (acc.)', {
+        m: [
+          ['erő', 'stem', 'strength'],
+          ['-t', 'case', 'accusative'],
+        ],
+      }),
+      w('ad', 'ad', 'verb', 'gives'),
+      p('.'),
+    ],
+  }),
   'item.kotszer.name': uiTerm('item.kotszer.name', 'Gyógyszer', 'gyógyszer', 'noun', 'Field Remedy (Heal+Cleanse)', 'A2', [['gyógy', 'stem', 'healing'], ['szer', 'stem', 'substance']]),
+  'item.kotszer.desc': buildSentence({
+    id: 'item.kotszer.desc',
+    kind: 'skill-desc',
+    cefr: 'A2',
+    register: 'neutral',
+    en: 'Heals a teammate and clears negative effects.',
+    tokens: [
+      w('Gyógyít', 'gyógyít', 'verb', 'heals'),
+      w('egy', 'egy', 'det', 'a / one'),
+      w('társat', 'társ', 'noun', 'teammate (acc.)', {
+        m: [
+          ['társ', 'stem', 'companion'],
+          ['-at', 'case', 'accusative'],
+        ],
+      }),
+      p(','),
+      w('és', 'és', 'conj', 'and'),
+      w('megszünteti', 'megszüntet', 'verb', 'clears / removes (def.)', {
+        m: [
+          ['meg-', 'coverb', 'perf.'],
+          ['szüntet', 'stem', 'end / remove'],
+          ['-i', 'person-agreement', '3sg def.'],
+        ],
+      }),
+      w('a', 'a', 'det', 'the'),
+      w('negatív', 'negatív', 'adj', 'negative'),
+      w('hatásokat', 'hatás', 'noun', 'effects (pl.+acc.)', {
+        m: [
+          ['hatás', 'stem', 'effect'],
+          ['-ok', 'plural', 'pl.'],
+          ['-at', 'case', 'accusative'],
+        ],
+      }),
+      p('.'),
+    ],
+  }),
   'item.gyufa.name': uiTerm('item.gyufa.name', 'Irinyi-gyufa', 'gyufa', 'noun', 'Irinyi Match (+35 EP/+25 CP)', 'A2', [['Irinyi', 'stem', 'János Irinyi'], ['gyufa', 'stem', 'match']]),
+  'item.gyufa.desc': buildSentence({
+    id: 'item.gyufa.desc',
+    kind: 'skill-desc',
+    cefr: 'A2',
+    register: 'neutral',
+    en: 'Restores EP and CP for a teammate.',
+    tokens: [
+      w('Egy', 'egy', 'det', 'a / one'),
+      w('társ', 'társ', 'noun', 'teammate'),
+      w('EP', 'EP', 'noun', 'EP (energy points)'),
+      w('és', 'és', 'conj', 'and'),
+      w('CP', 'CP', 'noun', 'CP (craft points)'),
+      w('értékét', 'érték', 'noun', 'value (poss.+acc.)', {
+        m: [
+          ['érték', 'stem', 'value'],
+          ['-é', 'possessive', 'their'],
+          ['-t', 'case', 'accusative'],
+        ],
+      }),
+      w('tölti', 'tölt', 'verb', 'restores / fills (def.)', {
+        m: [
+          ['tölt', 'stem', 'fill / charge'],
+          ['-i', 'person-agreement', '3sg def.'],
+        ],
+        linked: [7],
+      }),
+      w('vissza', 'vissza', 'coverb', 'back', {
+        linked: [6],
+        linkNote: 'Coverb vissza- separates after the verb tölti because the object is focused!',
+      }),
+      p('.'),
+    ],
+    grammar: [
+      gp(
+        'g1',
+        'coverb',
+        'Split Coverb: tölti ... vissza',
+        'A2',
+        ['t7', 't8'],
+        'When the object ("EP és CP értékét") sits right before the verb in focus position, the coverb vissza- hops right after the verb.',
+        { huTerm: 'Elváló igekötő', pattern: 'visszatölti → [értékét] tölti vissza' }
+      ),
+    ],
+  }),
+
+  // === Enemy Skills ===
+  'skill.enemy_parancs.name': uiTerm(
+    'skill.enemy_parancs.name',
+    'Császári parancs',
+    'parancs',
+    'noun',
+    'Imperial Order',
+    'B1',
+    [
+      ['császár', 'stem', 'emperor'],
+      ['-i', 'derivational', 'adj.'],
+      ['parancs', 'stem', 'order / command'],
+    ]
+  ),
+  'skill.enemy_sorkordon.name': uiTerm(
+    'skill.enemy_sorkordon.name',
+    'Sorkordon',
+    'sorkordon',
+    'noun',
+    'Rank Cordon',
+    'B1',
+    [
+      ['sor', 'stem', 'rank / row'],
+      ['kordon', 'stem', 'cordon / line'],
+    ]
+  ),
 
   // === Generic Battle Log Terms ===
   'log.battle_start': buildSentence({

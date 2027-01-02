@@ -32,8 +32,12 @@ const LABEL_OFFSETS: Record<string, { dx: number; dy: number }> = {
   buda_var: { dx: 0,  dy: 25 },
 };
 
+import { useLanguage } from '@/language/LanguageContext';
+import { useEscapeToClose } from './useEscapeToClose';
+
 export const TerkepModal: React.FC<TerkepModalProps> = ({ open, onClose }) => {
   const snap = useGameStore();
+  const { isOverlayOpen } = useLanguage();
   const [selectedId, setSelectedId] = useState<MapId>(snap.mapId);
   const [region, setRegion] = useState<RegionView>('all');
 
@@ -44,14 +48,7 @@ export const TerkepModal: React.FC<TerkepModalProps> = ({ open, onClose }) => {
     }
   }, [open, snap.mapId]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  useEscapeToClose(open, onClose, isOverlayOpen);
 
   const objectiveMapId = useMemo(() => getMainObjectiveMapId(snap.flags), [snap.flags]);
 
@@ -89,7 +86,15 @@ export const TerkepModal: React.FC<TerkepModalProps> = ({ open, onClose }) => {
       <div className="sheet-panel terkep-panel" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-header">
           <span className="sheet-title">🗺️ Pest–Buda · 1848. március 15.</span>
-          <button type="button" className="hud-pill-btn" onClick={onClose} aria-label="Bezárás">✕</button>
+          <button
+            type="button"
+            className="hud-pill-btn"
+            style={{ minWidth: 42, minHeight: 42, fontSize: '1rem', flexShrink: 0 }}
+            onClick={onClose}
+            aria-label="Bezárás"
+          >
+            ✕
+          </button>
         </div>
 
         <div className="terkep-toolbar">
@@ -105,6 +110,13 @@ export const TerkepModal: React.FC<TerkepModalProps> = ({ open, onClose }) => {
                 role="tab"
                 aria-selected={region === k}
                 className={`terkep-region-btn ${region === k ? 'terkep-region-btn--active' : ''}`}
+                style={{
+                  minHeight: 38,
+                  padding: '0 12px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
                 onClick={() => setRegion(k)}
               >
                 {lbl}

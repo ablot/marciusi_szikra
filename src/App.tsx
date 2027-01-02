@@ -57,22 +57,11 @@ const GameShell: React.FC = () => {
 
       {snap.toast && (
         <div
-          style={{
-            position: 'fixed',
-            top: 'calc(var(--sat, 0px) + 54px)',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 800,
-            padding: '6px 14px',
-            borderRadius: 99,
-            background: 'rgba(42, 24, 16, 0.94)',
-            border: '1.5px solid #F0CA72',
-            color: '#F8F3E6',
-            fontSize: '0.82rem',
-            fontWeight: 700,
-            boxShadow: '0 6px 18px rgba(0,0,0,0.5)',
-            pointerEvents: 'none',
-          }}
+          className={`global-toast ${
+            snap.mode === 'combat' ? 'global-toast--combat' : 'global-toast--explore'
+          }`}
+          role="status"
+          aria-live="polite"
         >
           {snap.toast}
         </div>

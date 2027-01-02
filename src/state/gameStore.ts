@@ -3,8 +3,15 @@ import { audioEngine } from '@/audio/audioEngine';
 import { sfx } from '@/audio/sfx';
 import { createBattleState } from '@/combat/battleEngine';
 import { ENCOUNTERS } from '@/combat/data/encounters';
+import {
+  getPartyLevel,
+  getRecruitedPartyIds,
+  inferLegacyPartyXp,
+  PRACTICE_PARTY_LEVEL,
+} from '@/combat/progression';
 import type { BattleState } from '@/combat/types';
 import { MAPS } from '@/world/maps';
+import { SIDE_QUESTS } from '@/world/quests';
 import type { SpriteDir } from '@/art/assetManager';
 import type { DialogueOutcome, InteractableDef, MapDef, MapId, NpcDef, PartyStatBonuses, WarpDef } from '@/world/types';
 import { getLatestSave, loadFromSlot, saveToSlot, type SaveSlotData } from './saveManager';
@@ -29,6 +36,7 @@ export interface GameSnapshot {
   inventory: Record<string, number>;
   discoveredSecrets: string[];
   partyBonuses: PartyStatBonuses;
+  partyXp: number;
   activeDialogue: ActiveDialogue | null;
   battle: BattleState | null;
   isPracticeBattle: boolean;
@@ -68,6 +76,7 @@ const initialState: GameSnapshot = {
   inventory: emptyInventory(),
   discoveredSecrets: [],
   partyBonuses: emptyBonuses(),
+  partyXp: 0,
   activeDialogue: null,
   battle: null,
   isPracticeBattle: false,
@@ -75,7 +84,7 @@ const initialState: GameSnapshot = {
   preBattleInventory: null,
   preBattleEncounterId: null,
   epilogueModalOpen: false,
-  muted: false,
+  muted: audioEngine.isMuted(),
   tipDismissed: false,
   toast: null,
 };
@@ -149,6 +158,7 @@ function autoSave(): void {
     inventory: state.inventory,
     discoveredSecrets: state.discoveredSecrets,
     partyBonuses: state.partyBonuses,
+    partyXp: state.partyXp,
     visitedMaps: state.visitedMaps,
     mapTopologyRev: 2,
     chapterLabel: map?.chapterLabel ?? 'Pilvax',
@@ -265,6 +275,7 @@ export const gameStore = {
       inventory: emptyInventory(),
       discoveredSecrets: [],
       partyBonuses: emptyBonuses(),
+      partyXp: 0,
       activeDialogue: null,
       battle: null,
       isPracticeBattle: false,
@@ -300,6 +311,10 @@ export const gameStore = {
       inventory: { ...save.inventory },
       discoveredSecrets: save.discoveredSecrets ? [...save.discoveredSecrets] : [],
       partyBonuses: save.partyBonuses ? { ...emptyBonuses(), ...save.partyBonuses } : emptyBonuses(),
+      partyXp:
+        typeof save.partyXp === 'number'
+          ? save.partyXp
+          : inferLegacyPartyXp(save.flags ?? {}, save.discoveredSecrets?.length ?? 0),
       activeDialogue: null,
       battle: null,
       isPracticeBattle: false,
@@ -318,10 +333,14 @@ export const gameStore = {
     sfx.confirm();
     const enc = ENCOUNTERS[encounterId] ?? ENCOUNTERS.egyetem_tutorial;
     audioEngine.setTheme(enc.theme);
-    const partyIds = state.flags.recruited_roza
-      ? ['petofi', 'julia', 'jokai', 'vasvari', 'roza']
-      : ['petofi', 'julia', 'jokai', 'vasvari'];
-    const invSnapshot = opts?.practice ? { ...PRACTICE_INVENTORY } : { ...state.inventory };
+    const isPractice = Boolean(opts?.practice);
+    const partyIds = isPractice
+      ? state.flags.recruited_roza
+        ? ['petofi', 'julia', 'jokai', 'vasvari', 'roza']
+        : ['petofi', 'julia', 'jokai', 'vasvari']
+      : getRecruitedPartyIds(state.flags);
+    const invSnapshot = isPractice ? { ...PRACTICE_INVENTORY } : { ...state.inventory };
+    const battleLevel = isPractice ? PRACTICE_PARTY_LEVEL : getPartyLevel(state.partyXp);
     setState({
       mode: 'combat',
       battle: createBattleState(
@@ -329,12 +348,13 @@ export const gameStore = {
         partyIds,
         invSnapshot,
         18480315 + Math.floor(Math.random() * 100),
-        state.partyBonuses
+        state.partyBonuses,
+        battleLevel
       ),
       activeDialogue: null,
       preBattleInventory: invSnapshot,
       preBattleEncounterId: encounterId,
-      isPracticeBattle: Boolean(opts?.practice),
+      isPracticeBattle: isPractice,
       practiceReturnMode: opts?.returnTo ?? (state.mode === 'title' ? 'title' : 'explore'),
     });
   },
@@ -346,9 +366,12 @@ export const gameStore = {
     sfx.confirm();
     const enc = ENCOUNTERS[encounterId] ?? ENCOUNTERS.egyetem_tutorial;
     audioEngine.setTheme(enc.theme);
-    const partyIds = state.flags.recruited_roza
-      ? ['petofi', 'julia', 'jokai', 'vasvari', 'roza']
-      : ['petofi', 'julia', 'jokai', 'vasvari'];
+    const partyIds = state.isPracticeBattle
+      ? state.flags.recruited_roza
+        ? ['petofi', 'julia', 'jokai', 'vasvari', 'roza']
+        : ['petofi', 'julia', 'jokai', 'vasvari']
+      : getRecruitedPartyIds(state.flags);
+    const battleLevel = state.isPracticeBattle ? PRACTICE_PARTY_LEVEL : getPartyLevel(state.partyXp);
     setState({
       mode: 'combat',
       battle: createBattleState(
@@ -356,7 +379,8 @@ export const gameStore = {
         partyIds,
         inv,
         18480315 + Math.floor(Math.random() * 100),
-        state.partyBonuses
+        state.partyBonuses,
+        battleLevel
       ),
       activeDialogue: null,
     });
@@ -547,6 +571,19 @@ export const gameStore = {
         ? [...state.discoveredSecrets, dlg.discoverSecretId]
         : state.discoveredSecrets;
 
+    let xpGain = 0;
+    if (dlg.discoverSecretId && !state.discoveredSecrets.includes(dlg.discoverSecretId)) {
+      xpGain += 15;
+    }
+    for (const q of SIDE_QUESTS) {
+      if (!q.isDone(state.flags) && q.isDone(nextFlags)) {
+        xpGain += 35;
+      }
+    }
+    const prevLevel = getPartyLevel(state.partyXp);
+    const nextXp = state.partyXp + xpGain;
+    const nextLevel = getPartyLevel(nextXp);
+
     const nextBonuses = mergeBonuses(state.partyBonuses, dlg.grantPartyBonus);
     const justCompleted = !state.flags.game_completed && Boolean(nextFlags.game_completed);
 
@@ -556,10 +593,16 @@ export const gameStore = {
       inventory: nextInv,
       discoveredSecrets: nextSecrets,
       partyBonuses: nextBonuses,
+      partyXp: nextXp,
       ...(justCompleted ? { epilogueModalOpen: true } : {}),
     });
 
-    if (dlg.toastHu) showToast(dlg.toastHu);
+    if (nextLevel > prevLevel) {
+      const lvlMsg = `Szintlépés! ${nextLevel}. szint! 🎉`;
+      showToast(dlg.toastHu ? `${dlg.toastHu} · ${lvlMsg}` : lvlMsg);
+    } else if (dlg.toastHu) {
+      showToast(dlg.toastHu);
+    }
     autoSave();
 
     if (dlg.triggerBattle) {
@@ -571,9 +614,16 @@ export const gameStore = {
 
   mutateBattle(mutator: (b: BattleState) => void): void {
     if (!state.battle) return;
+    const prevPhase = state.battle.phase;
     const clone: BattleState = structuredClone(state.battle);
     mutator(clone);
-    setState({ battle: clone });
+    const ended =
+      prevPhase !== clone.phase && (clone.phase === 'VICTORY' || clone.phase === 'DEFEAT');
+    if (ended && toastTimer !== null) {
+      window.clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    setState({ battle: clone, ...(ended ? { toast: null } : {}) });
   },
 
   finishBattle(victory: boolean): void {
@@ -602,14 +652,20 @@ export const gameStore = {
       ? { ...state.preBattleInventory }
       : { ...state.inventory };
     let nextBonuses = state.partyBonuses;
+    const prevLevel = getPartyLevel(state.partyXp);
+    let nextXp = state.partyXp;
     if (victory && enc) {
       for (const [k, v] of Object.entries(enc.victoryRewards.items)) {
         nextInv[k] = (nextInv[k] ?? 0) + v;
+      }
+      if (!state.flags[`won_${b.battleId}`]) {
+        nextXp += enc.victoryRewards.xp;
       }
       if (b.battleId === 'belvaros_spicli_csapda') {
         nextBonuses = mergeBonuses(nextBonuses, { atk: 4, ats: 4 });
       }
     }
+    const nextLevel = getPartyLevel(nextXp);
     const map = MAPS[state.mapId] ?? MAPS.pilvax;
     audioEngine.setTheme(map.theme);
     setState({
@@ -618,6 +674,7 @@ export const gameStore = {
       flags: nextFlags,
       inventory: nextInv,
       partyBonuses: nextBonuses,
+      partyXp: nextXp,
       isPracticeBattle: false,
       practiceReturnMode: 'explore',
       preBattleInventory: null,
@@ -627,9 +684,11 @@ export const gameStore = {
       autoSave();
     }
     if (victory && b.battleId === 'lederer_final') {
-      this.warpTo('szinhaz', 6, 6);
+      showToast('Táncsics Mihály kiszabadult! Beszélj vele a várban!');
     } else if (victory && b.battleId === 'belvaros_spicli_csapda') {
       showToast('Titkos győzelem! +4 ATK, +4 ATS');
+    } else if (victory && nextLevel > prevLevel) {
+      showToast(`Szintlépés! ${nextLevel}. szint! 🎉`);
     } else if (victory) {
       showToast('Győzelem! 🎉');
     }
@@ -647,6 +706,7 @@ export const gameStore = {
       inventory: state.inventory,
       discoveredSecrets: state.discoveredSecrets,
       partyBonuses: state.partyBonuses,
+      partyXp: state.partyXp,
       visitedMaps: state.visitedMaps,
       mapTopologyRev: 2,
       chapterLabel: map?.chapterLabel ?? 'Pilvax',
@@ -675,6 +735,10 @@ export const gameStore = {
       inventory: { ...s.inventory },
       discoveredSecrets: s.discoveredSecrets ? [...s.discoveredSecrets] : [],
       partyBonuses: s.partyBonuses ? { ...emptyBonuses(), ...s.partyBonuses } : emptyBonuses(),
+      partyXp:
+        typeof s.partyXp === 'number'
+          ? s.partyXp
+          : inferLegacyPartyXp(s.flags ?? {}, s.discoveredSecrets?.length ?? 0),
       activeDialogue: null,
       battle: null,
       isPracticeBattle: false,

@@ -4,11 +4,31 @@ import { CharacterPortrait } from '@/art/portraits';
 import { audioEngine } from '@/audio/audioEngine';
 import { sfx } from '@/audio/sfx';
 import { computeATPreview } from '@/combat/atBar';
-import { buildPreview, commitPlayerAction, isTargetInRange, resolveEnemyTurn, triggerSBreak } from '@/combat/battleEngine';
+import {
+  buildPreview,
+  commitPlayerAction,
+  isTargetInRange,
+  isValidSingleTarget,
+  resolveEnemyTurn,
+  triggerSBreak,
+} from '@/combat/battleEngine';
 import { ENCOUNTERS } from '@/combat/data/encounters';
 import { SKILLS } from '@/combat/data/skills';
-import { getSelectableMoveTiles, getUnitAt, manhattan, sameCoord } from '@/combat/grid';
-import type { ActionPreview, TileCoord } from '@/combat/types';
+import {
+  getLevelUnlockSummaryHu,
+  getPartyLevel,
+  getRecruitedPartyIds,
+} from '@/combat/progression';
+import {
+  cardinalDirection,
+  chebyshev,
+  getSelectableMoveTiles,
+  getUnitAt,
+  inBounds,
+  manhattan,
+  sameCoord,
+} from '@/combat/grid';
+import type { ActionPreview, SkillDef, TileCoord } from '@/combat/types';
 import { useLanguage } from '@/language/LanguageContext';
 import { wasRecentWordInspect } from '@/language/useLongPress';
 import { gameStore, useGameStore } from '@/state/gameStore';
@@ -58,9 +78,53 @@ const ITEM_LABELS: Record<string, string> = {
   gyufa: 'Irinyi-gyufa',
 };
 
+const NEGATIVE_STATUS_TYPES = new Set([
+  'burn',
+  'bleed',
+  'blind',
+  'stun',
+  'confuse',
+  'atk_down',
+  'def_down',
+  'spd_down',
+]);
+
+function getSkillEffectSummary(sk: SkillDef): string {
+  const parts: string[] = [];
+  if (sk.damageStat === 'heal' && sk.power > 0) {
+    parts.push(`+${Math.round(sk.power * 100)}% HP`);
+  }
+  if (sk.cleanseNegative) parts.push('Tisztít');
+  if (sk.epRestore) parts.push(`+${sk.epRestore} EP`);
+  if (sk.cpRestore) parts.push(`+${sk.cpRestore} CP`);
+  if (sk.damageStat === 'utility' && sk.statuses?.length) {
+    parts.push(sk.statuses.map((st) => STATUS_LABELS[st.type] ?? st.type).join(', '));
+  }
+  return parts.join(' · ');
+}
+
+function isLineBlockedByBarricade(
+  grid: { tiles: Array<Array<{ type: string }>> },
+  origin: TileCoord,
+  target: TileCoord,
+  aoeLength = 3
+): boolean {
+  const dir = cardinalDirection(origin, target);
+  const maxSteps = Math.max(
+    1,
+    Math.min(aoeLength, Math.max(Math.abs(target.col - origin.col), Math.abs(target.row - origin.row)))
+  );
+  for (let step = 1; step <= maxSteps; step++) {
+    const next = { col: origin.col + dir.col * step, row: origin.row + dir.row * step };
+    if (!inBounds(next)) break;
+    if (grid.tiles[next.row][next.col].type === 'barricade') return true;
+  }
+  return false;
+}
+
 export const CombatView: React.FC = () => {
   const snap = useGameStore();
-  const { isOverlayOpen } = useLanguage();
+  const { isOverlayOpen, getSentence } = useLanguage();
   const battle = snap.battle;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const metricsRef = useRef<CombatGridMetrics>({
@@ -118,11 +182,13 @@ export const CombatView: React.FC = () => {
   }, [showCutIn, isOverlayOpen]);
 
   // Reset staging when active turn changes
+  const previewIsAutoRef = useRef<boolean>(false);
   const activeUnitId = battle?.activeUnitId;
   useEffect(() => {
     setStagedMove(null);
     setTab('menu');
     setSelectedSkillId('basic_attack');
+    previewIsAutoRef.current = false;
   }, [activeUnitId, battle?.turnNumber]);
 
   const lastSfxTsRef = useRef<number>(0);
@@ -180,7 +246,10 @@ export const CombatView: React.FC = () => {
     for (let r = 0; r < 6; r++) {
       for (let c = 0; c < 8; c++) {
         const tc = { col: c, row: r };
-        if (isTargetInRange(origin, tc, selectedSkill)) {
+        if (
+          isTargetInRange(origin, tc, selectedSkill) &&
+          isValidSingleTarget(battle.units, activeUnit, selectedSkill, tc, stagedMove)
+        ) {
           out.push(tc);
         }
       }
@@ -256,6 +325,14 @@ export const CombatView: React.FC = () => {
     });
   };
 
+  const canConfirmPreview = Boolean(
+    battle.preview &&
+      (battle.preview.command === 'move' ||
+        battle.preview.command === 'wait' ||
+        battle.preview.perTargetEstimates.length > 0 ||
+        SKILLS[battle.preview.skillId ?? '']?.spawnTile)
+  );
+
   const handleCanvasTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isPlayerTurn || !activeUnit || isOverlayOpen) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -269,7 +346,9 @@ export const CombatView: React.FC = () => {
     if (tab === 'target') {
       if (!validTargets.some((t) => sameCoord(t, coord))) {
         sfx.cancel();
-        gameStore.showToast('Nincs hatótávon belül!');
+        const origin = stagedMove ?? activeUnit.coord;
+        const inRange = isTargetInRange(origin, coord, selectedSkill);
+        gameStore.showToast(inRange ? 'Érvénytelen célpont!' : 'Nincs hatótávon belül!');
         return;
       }
       const prev = buildPreview(battle, {
@@ -282,14 +361,27 @@ export const CombatView: React.FC = () => {
         skillId: selectedSkill.id,
         targetCoord: coord,
       });
-      if (!prev) return;
-      // 2-tap instant commit if tapping the same preview target
-      if (battle.preview?.targetCoord && sameCoord(battle.preview.targetCoord, coord)) {
+      if (!prev) {
+        sfx.cancel();
+        const origin = stagedMove ?? activeUnit.coord;
+        if (
+          selectedSkill.aoeShape === 'line' &&
+          isLineBlockedByBarricade(battle.grid, origin, coord, selectedSkill.aoeLength)
+        ) {
+          gameStore.showToast('Akadály van az útjában!');
+        } else {
+          gameStore.showToast('Érvénytelen célpont!');
+        }
+        return;
+      }
+      // 2-tap instant commit ONLY after player manually selected this target (not auto-preview)
+      if (!previewIsAutoRef.current && battle.preview?.targetCoord && sameCoord(battle.preview.targetCoord, coord)) {
         gameStore.mutateBattle((b) => {
           commitPlayerAction(b, prev);
         });
         return;
       }
+      previewIsAutoRef.current = false;
       sfx.move();
       updatePreview(prev);
       return;
@@ -311,6 +403,7 @@ export const CombatView: React.FC = () => {
       }
       setSelectedSkillId('basic_attack');
       setTab('target');
+      previewIsAutoRef.current = false;
       const prev = buildPreview(battle, {
         command: 'attack',
         stagedMoveCoord: moveDest,
@@ -324,6 +417,7 @@ export const CombatView: React.FC = () => {
 
     // Stage move on reachable empty tile
     if (moveTiles.some((t) => sameCoord(t, coord))) {
+      previewIsAutoRef.current = false;
       setStagedMove(coord);
       const prev = buildPreview(battle, {
         command: 'move',
@@ -342,7 +436,7 @@ export const CombatView: React.FC = () => {
   };
 
   const confirmPreview = () => {
-    if (!battle.preview || wasRecentWordInspect(450)) return;
+    if (!battle.preview || !canConfirmPreview || wasRecentWordInspect(450)) return;
     if (battle.preview.command === 'move' || battle.preview.command === 'wait') sfx.confirm();
 
     const p = battle.preview;
@@ -353,6 +447,7 @@ export const CombatView: React.FC = () => {
 
   const cancelPreview = () => {
     sfx.cancel();
+    previewIsAutoRef.current = false;
     setTab('menu');
     setStagedMove(null);
     updatePreview(null);
@@ -362,36 +457,132 @@ export const CombatView: React.FC = () => {
     if (wasRecentWordInspect(450) || !activeUnit) return;
     const sk = SKILLS[skillId];
     if (!sk) return;
-    setSelectedSkillId(skillId);
-    setTab('target');
     const origin = stagedMove ?? activeUnit.coord;
+    const command: ActionPreview['command'] =
+      sk.kind === 'craft' ? 'craft' :
+      sk.kind === 'art' ? 'art' :
+      sk.kind === 'item' ? 'item' :
+      sk.kind === 'scraft' ? 'scraft' : 'attack';
     const isGlobal =
       sk.aoeShape === 'all_allies' || sk.aoeShape === 'all_enemies' || sk.aoeShape === 'self';
     const rawPool =
       sk.targetFilter === 'ally'
         ? Object.values(battle.units).filter((u) => u.alive && u.faction === 'ally')
         : Object.values(battle.units).filter((u) => u.alive && u.faction === 'enemy');
-    const inRangePool = isGlobal
-      ? rawPool
-      : rawPool.filter((u) => isTargetInRange(origin, u.coord, sk));
-    if (inRangePool.length === 0) {
+
+    let defaultTarget: TileCoord | null = null;
+    let defaultPreview: ActionPreview | null = null;
+
+    if (isGlobal) {
+      const target = rawPool[0]?.coord ?? origin;
+      const prev = buildPreview(battle, {
+        command,
+        stagedMoveCoord: stagedMove,
+        skillId: sk.id,
+        targetCoord: target,
+      });
+      if (prev) {
+        defaultTarget = target;
+        defaultPreview = prev;
+      }
+    } else if (sk.aoeShape === 'circle_s' || sk.aoeShape === 'circle_m') {
+      const splashHit = (center: TileCoord, unitCoord: TileCoord) =>
+        sk.aoeShape === 'circle_s'
+          ? manhattan(center, unitCoord) <= 1
+          : chebyshev(center, unitCoord) <= 1;
+      const candidates: Array<{ coord: TileCoord; hits: number; direct: boolean; dist: number }> = [];
+      for (let r = 0; r < battle.grid.rows; r++) {
+        for (let c = 0; c < battle.grid.cols; c++) {
+          const tc = { col: c, row: r };
+          if (!isTargetInRange(origin, tc, sk)) continue;
+          const hits = rawPool.filter((u) => splashHit(tc, u.coord)).length;
+          if (hits === 0) continue;
+          const direct = rawPool.some((u) => sameCoord(u.coord, tc));
+          candidates.push({ coord: tc, hits, direct, dist: manhattan(origin, tc) });
+        }
+      }
+      candidates.sort((a, b) => {
+        if (b.hits !== a.hits) return b.hits - a.hits;
+        if (a.direct !== b.direct) return a.direct ? -1 : 1;
+        return a.dist - b.dist;
+      });
+      for (const cand of candidates) {
+        const prev = buildPreview(battle, {
+          command,
+          stagedMoveCoord: stagedMove,
+          skillId: sk.id,
+          targetCoord: cand.coord,
+        });
+        if (prev) {
+          defaultTarget = cand.coord;
+          defaultPreview = prev;
+          break;
+        }
+      }
+    } else {
+      const inRangeUnits = rawPool
+        .filter((u) => isTargetInRange(origin, u.coord, sk))
+        .sort((a, b) => manhattan(origin, a.coord) - manhattan(origin, b.coord));
+      for (const u of inRangeUnits) {
+        if (!isValidSingleTarget(battle.units, activeUnit, sk, u.coord, stagedMove)) continue;
+        const prev = buildPreview(battle, {
+          command,
+          stagedMoveCoord: stagedMove,
+          skillId: sk.id,
+          targetCoord: u.coord,
+        });
+        if (prev) {
+          defaultTarget = u.coord;
+          defaultPreview = prev;
+          break;
+        }
+      }
+      if (!defaultPreview && (sk.aoeShape === 'line' || sk.aoeShape === 'cone')) {
+        let bestHits = 0;
+        let bestDist = Infinity;
+        for (let r = 0; r < battle.grid.rows; r++) {
+          for (let c = 0; c < battle.grid.cols; c++) {
+            const tc = { col: c, row: r };
+            if (!isTargetInRange(origin, tc, sk)) continue;
+            const prev = buildPreview(battle, {
+              command,
+              stagedMoveCoord: stagedMove,
+              skillId: sk.id,
+              targetCoord: tc,
+            });
+            if (!prev) continue;
+            const hits = prev.perTargetEstimates.length;
+            const dist = manhattan(origin, tc);
+            if (hits > bestHits || (hits === bestHits && dist < bestDist)) {
+              bestHits = hits;
+              bestDist = dist;
+              defaultTarget = tc;
+              defaultPreview = prev;
+            }
+          }
+        }
+      }
+    }
+
+    if (!defaultTarget || !defaultPreview) {
+      previewIsAutoRef.current = false;
+      setTab('menu');
       updatePreview(null);
-      gameStore.showToast('Nincs célpont hatótávon belül!');
+      const anyBlockedLine =
+        sk.aoeShape === 'line' &&
+        rawPool.some(
+          (u) =>
+            isTargetInRange(origin, u.coord, sk) &&
+            isLineBlockedByBarricade(battle.grid, origin, u.coord, sk.aoeLength)
+        );
+      gameStore.showToast(anyBlockedLine ? 'Akadály van az útjában!' : 'Nincs célpont hatótávon belül!');
       return;
     }
-    const defaultTarget =
-      inRangePool.sort((a, b) => manhattan(origin, a.coord) - manhattan(origin, b.coord))[0]?.coord ?? origin;
-    const prev = buildPreview(battle, {
-      command:
-        sk.kind === 'craft' ? 'craft' :
-        sk.kind === 'art' ? 'art' :
-        sk.kind === 'item' ? 'item' :
-        sk.kind === 'scraft' ? 'scraft' : 'attack',
-      stagedMoveCoord: stagedMove,
-      skillId: sk.id,
-      targetCoord: defaultTarget,
-    });
-    updatePreview(prev);
+
+    setSelectedSkillId(skillId);
+    setTab('target');
+    previewIsAutoRef.current = true;
+    updatePreview(defaultPreview);
   };
 
   const handleWait = () => {
@@ -418,6 +609,26 @@ export const CombatView: React.FC = () => {
         <ATBar battle={battle} entries={atEntries} vertical={isDesktop} />
 
         <div className="combat-center-col">
+          {battle.battleId === 'egyetem_tutorial' &&
+            !snap.isPracticeBattle &&
+            battle.turnNumber <= 3 &&
+            battle.phase === 'PLAYER_INPUT' && (
+              <div
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                  color: '#F8F3E6',
+                  background: 'rgba(42, 24, 16, 0.9)',
+                  border: '1px solid rgba(240, 202, 114, 0.55)',
+                  borderRadius: 7,
+                  padding: '4px 10px',
+                  marginBottom: 4,
+                  textAlign: 'center',
+                }}
+              >
+                💡 Első csata (1. szint): Lépés → Támadás vagy Képesség! (Petőfi: elöl · Júlia: gyógyítás)
+              </div>
+            )}
           <div className="combat-canvas-wrap">
             <canvas ref={canvasRef} className="combat-canvas" onPointerDown={handleCanvasTap} />
             <div className="combat-turn-banner">
@@ -474,10 +685,56 @@ export const CombatView: React.FC = () => {
                 battle.preview.perTargetEstimates.length > 0 ? (
                   <span>
                     <strong>
-                      {battle.preview.perTargetEstimates.map((est) => {
+                      {battle.preview.perTargetEstimates.map((est, idx) => {
                         const t = battle.units[est.unitId];
-                        return `${t?.nameHu}: ${est.isHeal ? '+' : '-'}${est.minAmount}${est.willImpede ? ' [MEGSZAKÍT!]' : ''}`;
-                      }).join(' · ')}
+                        const sk = battle.preview?.skillId ? SKILLS[battle.preview.skillId] : undefined;
+                        if (sk?.damageStat === 'utility' || (!est.isHeal && est.minAmount === 0 && est.maxAmount === 0)) {
+                          const eff = sk ? getSkillEffectSummary(sk) : '';
+                          return (
+                            <React.Fragment key={est.unitId}>
+                              {idx > 0 && ' · '}
+                              {t?.nameHu}: {eff || sk?.nameFallback || 'BUFF'}
+                            </React.Fragment>
+                          );
+                        }
+                        if (est.isHeal) {
+                          const missingHp = t ? Math.max(0, t.baseStats.maxHp - t.hp) : 0;
+                          const hasNeg = Boolean(t?.statuses.some((s) => NEGATIVE_STATUS_TYPES.has(s.type)));
+                          const isFullHp = Boolean(t && missingHp === 0);
+                          const noEffectHeal =
+                            isFullHp && (!sk?.cleanseNegative || !hasNeg) && !sk?.cpRestore && !sk?.epRestore;
+                          const isOverheal = Boolean(t && missingHp > 0 && est.minAmount > missingHp);
+                          return (
+                            <React.Fragment key={est.unitId}>
+                              {idx > 0 && ' · '}
+                              {t?.nameHu}: +{est.minAmount} HP
+                              {noEffectHeal ? (
+                                <span style={{ color: '#FACC15' }}> [Teljes HP!]</span>
+                              ) : isFullHp && sk?.cleanseNegative && hasNeg ? (
+                                <span style={{ color: '#86EFAC' }}> [Teljes HP · Tisztít]</span>
+                              ) : isOverheal ? (
+                                <span style={{ color: '#FDE68A' }}> [Teljes HP]</span>
+                              ) : null}
+                            </React.Fragment>
+                          );
+                        }
+                        const amtStr =
+                          est.minAmount !== est.maxAmount
+                            ? `-${est.minAmount}–${est.maxAmount}`
+                            : `-${est.minAmount}`;
+                        const tags: string[] = [];
+                        if (est.critChance >= 0.99) tags.push('[KRIT]');
+                        if (est.hitChance < 0.95) tags.push(`${Math.round(est.hitChance * 100)}%`);
+                        if (est.willImpede) tags.push('[MEGSZAKÍT!]');
+                        if (est.willKO) tags.push('[KO]');
+                        return (
+                          <React.Fragment key={est.unitId}>
+                            {idx > 0 && ' · '}
+                            {t?.nameHu}: {amtStr}
+                            {tags.length > 0 ? ` ${tags.join(' ')}` : ''}
+                          </React.Fragment>
+                        );
+                      })}
                     </strong>
                   </span>
                 ) : (
@@ -498,7 +755,12 @@ export const CombatView: React.FC = () => {
                   <button type="button" className="ribbon-btn" onClick={cancelPreview}>
                     <HuText sentenceId="ui.cmd.cancel" onDark trackEncounter={false} interactionContext="inside-button" forceVisualMode="immersive" />
                   </button>
-                  <button type="button" className="ribbon-btn ribbon-btn--confirm" onClick={confirmPreview}>
+                  <button
+                    type="button"
+                    className="ribbon-btn ribbon-btn--confirm"
+                    disabled={!canConfirmPreview}
+                    onClick={confirmPreview}
+                  >
                     <HuText sentenceId="ui.cmd.confirm" onDark trackEncounter={false} interactionContext="inside-button" forceVisualMode="immersive" /> ✓
                   </button>
                 </>
@@ -689,11 +951,24 @@ export const CombatView: React.FC = () => {
                         </span>
                       </div>
                       <div className="skill-desc">
-                        <HuText sentenceId={sk.descId} interactionContext="inside-button" trackEncounter={false} />
+                        {getSentence(sk.descId) ? (
+                          <HuText sentenceId={sk.descId} interactionContext="inside-button" trackEncounter={false} />
+                        ) : (
+                          <span>{getSkillEffectSummary(sk) || sk.nameFallback}</span>
+                        )}
                       </div>
                       <div className="skill-meta">
                         <span>TÁV {sk.rng}</span>
                         <span>{AOE_LABELS[sk.aoeShape] ?? sk.aoeShape}</span>
+                        {sk.targetFilter === 'ally' && (
+                          <span style={{ color: '#2E6B3E', fontWeight: 700 }}>Társ</span>
+                        )}
+                        {sk.targetFilter === 'self' && (
+                          <span style={{ color: '#2E6B3E', fontWeight: 700 }}>Saját</span>
+                        )}
+                        {sk.kind === 'item' && getSkillEffectSummary(sk) && (
+                          <span style={{ color: '#4B5563', fontWeight: 700 }}>{getSkillEffectSummary(sk)}</span>
+                        )}
                         {sk.impede && <span>MEGSZAKÍT</span>}
                         {sk.delayPower ? <span>KÉSL +{sk.delayPower}</span> : null}
                         {sk.castDelay > 0 && !zeroCost && <span>IDŐ {sk.castDelay}</span>}
@@ -701,6 +976,20 @@ export const CombatView: React.FC = () => {
                     </button>
                   );
                 })}
+                {!isDesktop && (
+                  <div
+                    style={{
+                      fontSize: '0.66rem',
+                      color: '#6E5A48',
+                      textAlign: 'center',
+                      padding: '4px 6px 2px',
+                      borderTop: '1px solid rgba(44, 34, 24, 0.12)',
+                      marginTop: 2,
+                    }}
+                  >
+                    Tipp: Tartsd hosszan a szót a fordításhoz.
+                  </div>
+                )}
               </div>
             ) : (
               <div className="command-grid">
@@ -733,14 +1022,26 @@ export const CombatView: React.FC = () => {
                 >
                   <HuText sentenceId="ui.cmd.craft" interactionContext="inside-button" trackEncounter={false} />
                 </button>
-                <button
-                  type="button"
-                  className="cmd-btn"
-                  disabled={!isPlayerTurn}
-                  onClick={() => !wasRecentWordInspect(450) && setTab('art')}
-                >
-                  <HuText sentenceId="ui.cmd.art" interactionContext="inside-button" trackEncounter={false} />
-                </button>
+                {(() => {
+                  const showArtsLocked =
+                    activeUnit !== null && activeUnit.faction === 'ally' && activeUnit.artIds.length === 0;
+                  const artsUnlocked = (activeUnit?.artIds.length ?? 0) > 0;
+                  return (
+                    <button
+                      type="button"
+                      className="cmd-btn"
+                      disabled={!isPlayerTurn || !artsUnlocked}
+                      title={showArtsLocked ? '2. szinten nyílik meg' : undefined}
+                      onClick={() => !wasRecentWordInspect(450) && setTab('art')}
+                    >
+                      {showArtsLocked ? (
+                        <span>🔒 Eszme (2. sz.)</span>
+                      ) : (
+                        <HuText sentenceId="ui.cmd.art" interactionContext="inside-button" trackEncounter={false} />
+                      )}
+                    </button>
+                  );
+                })()}
                 <button
                   type="button"
                   className="cmd-btn"
@@ -807,6 +1108,17 @@ export const CombatView: React.FC = () => {
       {showEndOverlay && (battle.phase === 'VICTORY' || battle.phase === 'DEFEAT') && (() => {
         const rewardItems = ENCOUNTERS[battle.battleId]?.victoryRewards.items ?? {};
         const rewardEntries = Object.entries(rewardItems).filter(([, qty]) => qty > 0);
+        const alreadyWon = Boolean(snap.flags[`won_${battle.battleId}`]);
+        const xpGain =
+          battle.phase === 'VICTORY' && !snap.isPracticeBattle && !alreadyWon
+            ? ENCOUNTERS[battle.battleId]?.victoryRewards.xp ?? 0
+            : 0;
+        const oldLevel = getPartyLevel(snap.partyXp);
+        const newLevel = getPartyLevel(snap.partyXp + xpGain);
+        const unlockLines =
+          newLevel > oldLevel
+            ? getLevelUnlockSummaryHu(newLevel, getRecruitedPartyIds(snap.flags))
+            : [];
         return (
           <div className="battle-end-overlay">
             <div className="battle-end-card parchment-panel">
@@ -824,9 +1136,25 @@ export const CombatView: React.FC = () => {
                     : 'Az ellenfelek meghátráltak! A nép eltökéltsége erősebb volt.'
                   : 'Nem baj — próbáljuk meg újra! A felhasznált tárgyak megmaradnak.'}
               </p>
-              {battle.phase === 'VICTORY' && !snap.isPracticeBattle && rewardEntries.length > 0 && (
-                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#2E5238', background: 'rgba(67, 111, 77, 0.12)', border: '1px solid rgba(67, 111, 77, 0.35)', borderRadius: 8, padding: '8px 10px', marginBottom: 14 }}>
-                  Jutalom: {rewardEntries.map(([id, qty]) => `+${qty} ${ITEM_LABELS[id] ?? id}`).join(' · ')}
+              {battle.phase === 'VICTORY' && !snap.isPracticeBattle && (xpGain > 0 || rewardEntries.length > 0) && (
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#2E5238', background: 'rgba(67, 111, 77, 0.12)', border: '1px solid rgba(67, 111, 77, 0.35)', borderRadius: 8, padding: '8px 10px', marginBottom: 10 }}>
+                  Jutalom:{' '}
+                  {[
+                    ...(xpGain > 0 ? [`+${xpGain} XP`] : []),
+                    ...rewardEntries.map(([id, qty]) => `+${qty} ${ITEM_LABELS[id] ?? id}`),
+                  ].join(' · ')}
+                </div>
+              )}
+              {battle.phase === 'VICTORY' && !snap.isPracticeBattle && newLevel > oldLevel && (
+                <div style={{ fontSize: '0.8rem', color: '#5C3A08', background: '#FEF3C7', border: '1.5px solid #C89A42', borderRadius: 8, padding: '8px 10px', marginBottom: 14, textAlign: 'left' }}>
+                  <div style={{ fontWeight: 800, marginBottom: unlockLines.length > 0 ? 4 : 0 }}>
+                    ✨ Szintlépés! {oldLevel}. → {newLevel}. szint
+                  </div>
+                  {unlockLines.map((line) => (
+                    <div key={line} style={{ fontSize: '0.75rem', fontWeight: 600 }}>
+                      • {line}
+                    </div>
+                  ))}
                 </div>
               )}
               {battle.phase === 'VICTORY' ? (

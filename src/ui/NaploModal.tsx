@@ -12,7 +12,8 @@ interface NaploModalProps {
 
 export const NaploModal: React.FC<NaploModalProps> = ({ open, onClose }) => {
   const snap = useGameStore();
-  const { isOverlayOpen } = useLanguage();
+  const { isOverlayOpen, learner } = useLanguage();
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
   useEscapeToClose(open, onClose, isOverlayOpen);
   if (!open) return null;
 
@@ -83,19 +84,21 @@ export const NaploModal: React.FC<NaploModalProps> = ({ open, onClose }) => {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <strong style={{ fontSize: '0.88rem' }}>{done ? '✓ ' : '◆ '}{q.titleHu}</strong>
-                      <span
-                        style={{
-                          fontSize: '0.6rem',
-                          fontWeight: 700,
-                          padding: '0 4px',
-                          borderRadius: 4,
-                          background: col.bg,
-                          color: col.fg,
-                          border: `1px solid ${col.border}`,
-                        }}
-                      >
-                        {q.cefr}
-                      </span>
+                      {bilingual && (
+                        <span
+                          style={{
+                            fontSize: '0.6rem',
+                            fontWeight: 700,
+                            padding: '0 4px',
+                            borderRadius: 4,
+                            background: col.bg,
+                            color: col.fg,
+                            border: `1px solid ${col.border}`,
+                          }}
+                        >
+                          {q.cefr}
+                        </span>
+                      )}
                     </div>
                     <span style={{ fontSize: '0.72rem', fontWeight: 700, color: done ? '#436F4D' : '#A92622' }}>
                       {done ? 'Kész!' : q.progress(snap.flags)}

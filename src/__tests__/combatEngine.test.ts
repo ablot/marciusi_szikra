@@ -316,7 +316,7 @@ describe('Trails-in-the-Sky Tactical Combat Engine', () => {
           l.category === 'bonus' &&
           l.text.includes('Von Krenn') &&
           l.text.includes(`+${healed} HP`) &&
-          l.text.includes('varázslás előtt')
+          l.text.includes('előkészítés előtt')
       )
     ).toBe(true);
   });

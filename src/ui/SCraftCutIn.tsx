@@ -1,6 +1,7 @@
 import React from 'react';
 import { assetManager, useAssetManifestReady } from '@/art/assetManager';
 import { CharacterPortrait } from '@/art/portraits';
+import { useLanguage } from '@/language/LanguageContext';
 import { wasRecentWordInspect } from '@/language/useLongPress';
 import { HuText } from './HuText';
 
@@ -20,6 +21,8 @@ export const SCraftCutIn: React.FC<SCraftCutInProps> = ({
   onDismiss,
 }) => {
   useAssetManifestReady();
+  const { learner } = useLanguage();
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
   const sbreakUrl = assetManager.getSCraftUrl(portraitId);
 
   return (
@@ -63,7 +66,9 @@ export const SCraftCutIn: React.FC<SCraftCutInProps> = ({
               <HuText sentenceId={skillDescId} onDark trackEncounter={false} />
             </div>
             <div className="scraft-hint">
-              Koppints a folytatáshoz ▸ · Szó hosszan / jobb klikk = fordítás
+              {bilingual
+                ? 'Koppints a folytatáshoz ▸ · Szó hosszan / jobb klikk = fordítás'
+                : 'Koppints a folytatáshoz ▸'}
             </div>
           </div>
         </div>

@@ -59,16 +59,18 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   return (
     <header className="top-hud">
       <div className="top-hud-left">
-        <span
-          className="chapter-badge"
-          style={{
-            background: cefrCol.bg,
-            color: cefrCol.fg,
-            border: `1px solid ${cefrCol.border}`,
-          }}
-        >
-          {cefr}
-        </span>
+        {bilingual && (
+          <span
+            className="chapter-badge"
+            style={{
+              background: cefrCol.bg,
+              color: cefrCol.fg,
+              border: `1px solid ${cefrCol.border}`,
+            }}
+          >
+            {cefr}
+          </span>
+        )}
         {snap.mode === 'explore' ? (
           <button
             type="button"
@@ -86,31 +88,33 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
       </div>
 
       <div className="top-hud-actions">
-        <div className="hud-tooltip-wrap">
-          <button
-            type="button"
-            className="hud-pill-btn"
-            title={`Aláhúzás módja: ${modeMeta[curMode].label} — ${modeMeta[curMode].desc}`}
-            aria-label="Aláhúzás módja"
-            onClick={cycleVisualMode}
-          >
-            {modeMeta[curMode].glyph}
-          </button>
-          <div className="hud-tooltip" role="tooltip">
-            <div className="hud-tooltip-title">Aláhúzás módja</div>
-            {(['guided', 'subtle', 'immersive'] as const).map((k) => (
-              <div
-                key={k}
-                className={`hud-tooltip-row ${curMode === k ? 'hud-tooltip-row--active' : ''}`}
-              >
-                <span className="hud-tooltip-glyph">{modeMeta[k].glyph}</span>
-                <span>
-                  <strong>{modeMeta[k].label}</strong> — {modeMeta[k].desc}
-                </span>
-              </div>
-            ))}
+        {bilingual && (
+          <div className="hud-tooltip-wrap">
+            <button
+              type="button"
+              className="hud-pill-btn"
+              title={`Aláhúzás módja: ${modeMeta[curMode].label} — ${modeMeta[curMode].desc}`}
+              aria-label="Aláhúzás módja"
+              onClick={cycleVisualMode}
+            >
+              {modeMeta[curMode].glyph}
+            </button>
+            <div className="hud-tooltip" role="tooltip">
+              <div className="hud-tooltip-title">Aláhúzás módja</div>
+              {(['guided', 'subtle', 'immersive'] as const).map((k) => (
+                <div
+                  key={k}
+                  className={`hud-tooltip-row ${curMode === k ? 'hud-tooltip-row--active' : ''}`}
+                >
+                  <span className="hud-tooltip-glyph">{modeMeta[k].glyph}</span>
+                  <span>
+                    <strong>{modeMeta[k].label}</strong> — {modeMeta[k].desc}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         <button
           type="button"
           className="hud-pill-btn"
@@ -129,16 +133,18 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
         >
           📜
         </button>
-        <button
-          type="button"
-          className="hud-pill-btn hud-pill-btn--gold"
-          title="Szótár"
-          aria-label={dueFlashcardCount > 0 ? `Szótár (${dueFlashcardCount} esedékes)` : 'Szótár'}
-          onClick={() => openSzotar(dueFlashcardCount > 0 ? 'flashcards' : 'saved')}
-        >
-          📖
-          {dueFlashcardCount > 0 && <span className="due-badge">{dueFlashcardCount}</span>}
-        </button>
+        {bilingual && (
+          <button
+            type="button"
+            className="hud-pill-btn hud-pill-btn--gold"
+            title="Szótár"
+            aria-label={dueFlashcardCount > 0 ? `Szótár (${dueFlashcardCount} esedékes)` : 'Szótár'}
+            onClick={() => openSzotar(dueFlashcardCount > 0 ? 'flashcards' : 'saved')}
+          >
+            📖
+            {dueFlashcardCount > 0 && <span className="due-badge">{dueFlashcardCount}</span>}
+          </button>
+        )}
         <button
           type="button"
           className="hud-pill-btn"

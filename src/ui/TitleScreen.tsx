@@ -3,15 +3,45 @@ import { assetManager } from '@/art/assetManager';
 import { WeatherSystem } from '@/art/particles';
 import { useLanguage } from '@/language/LanguageContext';
 import { gameStore } from '@/state/gameStore';
-import { getLatestSave } from '@/state/saveManager';
+import { getLatestSave, importFullBackup } from '@/state/saveManager';
 import { CreditsModal } from './CreditsModal';
 
 export const TitleScreen: React.FC = () => {
-  const { openSzotar, dueFlashcardCount, learner, updateSettings } = useLanguage();
+  const { openSzotar, dueFlashcardCount, learner, updateSettings, importProgressJson } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [showCredits, setShowCredits] = useState(false);
+  const [, setSaveRev] = useState(0);
+  const [importStatus, setImportStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const hasSave = Boolean(getLatestSave());
   const bilingual = learner.settings.uiLanguage === 'bilingual';
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = importFullBackup(text);
+      if (!res.ok) {
+        setImportStatus({ ok: false, text: res.error });
+        return;
+      }
+      if (res.importedLearner) {
+        importProgressJson(JSON.stringify(res.importedLearner));
+      }
+      setSaveRev((v) => v + 1);
+      const parts: string[] = [];
+      if (res.importedSlots.length > 0) parts.push(`${res.importedSlots.length} mentés`);
+      if (res.importedLearner) parts.push('Szótár');
+      setImportStatus({
+        ok: true,
+        text: `${bilingual ? 'Importálva · Imported' : 'Importálva'} (${parts.join(' + ')})`,
+      });
+    } catch {
+      setImportStatus({ ok: false, text: 'A fájl beolvasása sikertelen.' });
+    }
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -106,13 +136,17 @@ export const TitleScreen: React.FC = () => {
       <div className="title-card">
         <div className="title-year">1848. MÁRCIUS 15. · PEST-BUDA</div>
         <h1 className="title-logo">Márciusi Szikra</h1>
-        <div className="title-sub">A1 → B2+ Magyar Forradalmi JRPG</div>
+        <div className="title-sub">
+          {bilingual ? 'A1 → B2+ Magyar Forradalmi JRPG' : '1848-as Magyar Forradalmi JRPG'}
+        </div>
         <div className="tricolor-rule" />
 
         <div className="title-menu">
           <button type="button" className="menu-btn menu-btn--primary" onClick={() => gameStore.startNewGame()}>
             <span>{bilingual ? 'Új játék · New Game' : 'Új játék'}</span>
-            <span className="menu-btn-sub">Kezdés a Pilvax Kávéházban (A1 → B2+)</span>
+            <span className="menu-btn-sub">
+              {bilingual ? 'Kezdés a Pilvax Kávéházban (A1 → B2+)' : 'Kezdés a Pilvax Kávéházban'}
+            </span>
           </button>
 
           {hasSave && (
@@ -131,19 +165,27 @@ export const TitleScreen: React.FC = () => {
             <span className="menu-btn-sub">Taktikai próbaharc Krenn kapitány ellen</span>
           </button>
 
-          <button type="button" className="menu-btn menu-btn--ghost" onClick={() => openSzotar('saved')}>
-            <span>
-              📖 {bilingual ? 'Szótár · Dictionary' : 'Szótár'} {dueFlashcardCount > 0 ? `(${dueFlashcardCount})` : ''}
-            </span>
-            <span className="menu-btn-sub">Mentett szavak és tanulókártyák</span>
-          </button>
+          {bilingual && (
+            <button type="button" className="menu-btn menu-btn--ghost" onClick={() => openSzotar('saved')}>
+              <span>
+                📖 Szótár · Dictionary {dueFlashcardCount > 0 ? `(${dueFlashcardCount})` : ''}
+              </span>
+              <span className="menu-btn-sub">Mentett szavak és tanulókártyák</span>
+            </button>
+          )}
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
           <button
             type="button"
             aria-label="UI nyelv váltása"
-            onClick={() => updateSettings({ uiLanguage: bilingual ? 'hu' : 'bilingual' })}
+            onClick={() =>
+              updateSettings(
+                bilingual
+                  ? { uiLanguage: 'hu', visualMode: 'immersive' }
+                  : { uiLanguage: 'bilingual' }
+              )
+            }
             style={{
               fontSize: '0.72rem',
               fontWeight: 700,
@@ -158,31 +200,71 @@ export const TitleScreen: React.FC = () => {
           </button>
         </div>
 
-        <p className="title-hint">
-          <strong>Tartsd nyomva</strong> bármelyik szót a fordításhoz (Mac: <strong>jobb klikk</strong> vagy{' '}
-          <strong>Shift+klikk</strong>), majd koppints a <strong>„Még”</strong> gombra a nyelvtanért!
-        </p>
-        <p className="title-hint-en">
-          Hold / right-click any word to translate · Tap Még for grammar
-        </p>
+        {bilingual && (
+          <>
+            <p className="title-hint">
+              <strong>Tartsd nyomva</strong> bármelyik szót a fordításhoz (Mac: <strong>jobb klikk</strong> vagy{' '}
+              <strong>Shift+klikk</strong>), majd koppints a <strong>„Még”</strong> gombra a nyelvtanért!
+            </p>
+            <p className="title-hint-en">
+              Hold / right-click any word to translate · Tap Még for grammar
+            </p>
+          </>
+        )}
 
-        <button
-          type="button"
-          style={{
-            marginTop: 8,
-            minHeight: 36,
-            padding: '6px 12px',
-            fontSize: '0.72rem',
-            color: 'rgba(248, 243, 230, 0.78)',
-            textDecoration: 'underline',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-          }}
-          onClick={() => setShowCredits(true)}
-        >
-          Licenc / Készítők
-        </button>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            style={{
+              minHeight: 36,
+              padding: '6px 12px',
+              fontSize: '0.72rem',
+              color: 'rgba(248, 243, 230, 0.85)',
+              textDecoration: 'underline',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+            }}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            ⬆ {bilingual ? 'Mentés importálása · Import Save' : 'Mentés importálása (JSON)'}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: 'none' }}
+            onChange={handleImportFile}
+          />
+          <button
+            type="button"
+            style={{
+              minHeight: 36,
+              padding: '6px 12px',
+              fontSize: '0.72rem',
+              color: 'rgba(248, 243, 230, 0.78)',
+              textDecoration: 'underline',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+            }}
+            onClick={() => setShowCredits(true)}
+          >
+            Licenc / Készítők
+          </button>
+        </div>
+        {importStatus && (
+          <div
+            style={{
+              marginTop: 4,
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              color: importStatus.ok ? '#8ED69E' : '#F29C98',
+            }}
+          >
+            {importStatus.text}
+          </div>
+        )}
       </div>
       <CreditsModal open={showCredits} onClose={() => setShowCredits(false)} />
     </div>

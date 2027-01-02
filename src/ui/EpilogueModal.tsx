@@ -1,5 +1,6 @@
 import React from 'react';
 import { CharacterPortrait } from '@/art/portraits';
+import { getPartyLevel } from '@/combat/progression';
 import { useLanguage } from '@/language/LanguageContext';
 import { gameStore, useGameStore } from '@/state/gameStore';
 import { SIDE_QUESTS, TOTAL_SECRETS } from '@/world/quests';
@@ -7,6 +8,7 @@ import { SIDE_QUESTS, TOTAL_SECRETS } from '@/world/quests';
 export const EpilogueModal: React.FC = () => {
   const snap = useGameStore();
   const { learner } = useLanguage();
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
 
   if (!snap.epilogueModalOpen) return null;
 
@@ -146,10 +148,12 @@ export const EpilogueModal: React.FC = () => {
             </div>
             <div style={{ minWidth: 0, background: 'rgba(47,114,130,0.12)', border: '1px solid rgba(47,114,130,0.38)', borderRadius: 8, padding: '8px 6px' }}>
               <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#1F4E5F' }}>
-                {entries.length}
+                {bilingual ? entries.length : `${party.length} hős`}
               </div>
               <div style={{ fontSize: '0.64rem', color: '#5C4838', fontWeight: 600, overflowWrap: 'anywhere' }}>
-                Szótár ({savedWords} mentve · {masteredWords} tudott)
+                {bilingual
+                  ? `Szótár (${savedWords} mentve · ${masteredWords} tudott)`
+                  : `Csapat (${getPartyLevel(snap.partyXp)}. szint)`}
               </div>
             </div>
           </div>

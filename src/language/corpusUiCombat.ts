@@ -237,7 +237,7 @@ export const CORPUS_UI_COMBAT: Record<string, HuSentence> = {
   'bonus.crit': uiTerm('bonus.crit', 'Kritikus', 'kritikus', 'adj', '100% Critical Hit', 'A2', [['kritikus', 'stem', 'critical']]),
   'bonus.hp_heal': uiTerm('bonus.hp_heal', 'Gyógyítás', 'gyógyítás', 'noun', 'Heal +25% Resolve', 'A2', [['gyógyít', 'stem', 'heal'], ['-ás', 'derivational', 'action noun']], [], { harmony: ['back', 'Mixed i/í with back ó/á → takes -ás.'] }),
   'bonus.ep_charge': uiTerm('bonus.ep_charge', 'EP-töltés', 'töltés', 'noun', 'Restore +30% EP', 'A2', [['tölt', 'stem', 'fill / charge'], ['-és', 'derivational', 'action noun']], [], { harmony: ['front-rounded', 'Front vowel ö → takes -és.'] }),
-  'bonus.zero_cost': uiTerm('bonus.zero_cost', 'Ingyen', 'ingyen', 'adv', '0 Cost & Instant Art', 'A1', [['ingyen', 'stem', 'for free']]),
+  'bonus.zero_cost': uiTerm('bonus.zero_cost', 'Díjmentes', 'díjmentes', 'adj', '0 Cost & Instant Art', 'B1', [['díj', 'stem', 'cost/fee'], ['-mentes', 'derivational', '-free']]),
   'bonus.atk_up': uiTerm('bonus.atk_up', 'Erő', 'erő', 'noun', '+25% Power', 'A1', [['erő', 'stem', 'strength / force']]),
   'bonus.cp_boost': uiTerm('bonus.cp_boost', 'Lelkesedés', 'lelkesedés', 'noun', '+25 CP Enthusiasm', 'B1', [['lélek', 'stem', 'soul, spirit', undefined, 'vowel drop: lélek → lelk-'], ['-es', 'derivational', 'full of'], ['-ed', 'derivational', 'become'], ['-és', 'derivational', 'noun suffix']], [gp('gp1', 'derivation', 'Building from lélek (Soul)', 'B1', ['t1'], 'Notice how Hungarian grows words from a tiny root: lélek (soul) → lelkes (enthusiastic) → lelkesedik (gets fired up) → lelkesedés (enthusiasm)!', { pattern: 'lélek → lelkes → lelkesedik → lelkesedés' })]),
 
@@ -463,13 +463,13 @@ export const CORPUS_UI_COMBAT: Record<string, HuSentence> = {
   'skill.elsosegely.name': uiTerm('skill.elsosegely.name', 'Elsősegély', 'elsősegély', 'noun', 'First Aid', 'A2', [['első', 'stem', 'first'], ['segély', 'stem', 'aid']]),
   'skill.elsosegely.desc': buildSentence({
     id: 'skill.elsosegely.desc', kind: 'skill-desc', cefr: 'A2', register: 'neutral',
-    en: 'Restores one ally\'s resolve strongly.',
+    en: "Strongly heals one ally's wounds.",
     tokens: [
       w('Erősen', 'erősen', 'adv', 'strongly'),
       w('gyógyítja', 'gyógyít', 'verb', 'heals'),
       w('egy', 'egy', 'det', 'one'),
       w('társunk', 'társ', 'noun', 'our ally', { m: [['társ', 'stem', 'ally'], ['-unk', 'possessive', 'our']] }),
-      w('erejét', 'erő', 'noun', 'strength (poss.+acc.)', { m: [['erej-', 'stem', 'strength'], ['-é', 'possessive', 'their'], ['-t', 'case', 'accusative']] }),
+      w('sebeit', 'seb', 'noun', 'wounds (poss.+pl.+acc.)', { m: [['seb', 'stem', 'wound'], ['-ei', 'possessive', 'their (pl.)'], ['-t', 'case', 'accusative']] }),
       p('.'),
     ],
   }),

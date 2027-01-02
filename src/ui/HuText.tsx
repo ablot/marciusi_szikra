@@ -176,7 +176,9 @@ export const HuText: React.FC<HuTextProps> = ({
     return <span className={className}>{sentenceId ?? ''}</span>;
   }
 
-  const visualMode = forceVisualMode ?? learner.settings.visualMode;
+  const visualMode =
+    forceVisualMode ??
+    (learner.settings.uiLanguage === 'hu' ? 'immersive' : learner.settings.visualMode);
 
   let cursor = 0;
   return (

@@ -8,7 +8,8 @@ import { HuText } from './HuText';
 
 export const DialogueBox: React.FC = () => {
   const snap = useGameStore();
-  const { getSentence, isOverlayOpen, openMegSheet } = useLanguage();
+  const { getSentence, isOverlayOpen, openMegSheet, learner } = useLanguage();
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
   const dlg = snap.activeDialogue;
 
   if (!dlg) return null;
@@ -24,7 +25,7 @@ export const DialogueBox: React.FC = () => {
 
   return (
     <div className="dialogue-wrap">
-      {!snap.tipDismissed && (
+      {bilingual && !snap.tipDismissed && (
         <div className="dialogue-tip-bar">
           <span>
             💡 <strong>Tartsd nyomva</strong> bármelyik szót (Mac: jobb klikk / Shift+klikk) a fordításért és a <strong>„Még”</strong> nyelvtanért!
@@ -49,7 +50,7 @@ export const DialogueBox: React.FC = () => {
             <span className="dialogue-speaker">{line.speaker}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               {sentence?.korhuBadge && <span className="korhu-badge">1848 Korhű</span>}
-              {sentence && (
+              {bilingual && sentence && (
                 <span
                   style={{
                     fontSize: '0.62rem',
@@ -64,7 +65,7 @@ export const DialogueBox: React.FC = () => {
                   {sentence.cefr}
                 </span>
               )}
-              {sentence && (
+              {bilingual && sentence && (
                 <button
                   type="button"
                   style={{
@@ -114,7 +115,8 @@ export const DialogueBox: React.FC = () => {
                 ◂ Előző
               </button>
               <span>
-                {dlg.lineIndex + 1}/{dlg.lines.length} · Szó hosszan = segítség
+                {dlg.lineIndex + 1}/{dlg.lines.length}
+                {bilingual ? ' · Szó hosszan = segítség' : ''}
               </span>
             </div>
             <button

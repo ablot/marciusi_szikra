@@ -44,7 +44,7 @@ function computePosition(anchorRect: DOMRect, popHeight: number): PosRect {
 }
 
 export const WordPopover: React.FC = () => {
-  const { overlay, closeOverlay, openMegSheet, toggleSaveWord, learner, speech } = useLanguage();
+  const { overlay, closeOverlay, openMegSheet, toggleSaveWord, inspectToken, getSentence, learner, speech } = useLanguage();
   const popRef = useRef<HTMLDivElement | null>(null);
   const [rect, setRect] = useState<PosRect | null>(null);
 
@@ -87,13 +87,42 @@ export const WordPopover: React.FC = () => {
     ? { top: rect.top, left: rect.left, width: rect.width }
     : { top: -9999, left: -9999, width: 320 };
 
+  const handleBackdropPoint = (clientX: number, clientY: number) => {
+    const els = document.elementsFromPoint(clientX, clientY);
+    for (const el of els) {
+      if (!(el instanceof HTMLElement)) continue;
+      if (el.classList.contains('hu-overlay-backdrop')) continue;
+      const hit = el.closest('.hu-word[data-hu-sentence][data-hu-token-index]');
+      if (hit instanceof HTMLElement) {
+        const sid = hit.dataset.huSentence;
+        const idx = Number(hit.dataset.huTokenIndex);
+        const targetSentence = sid === sentence.id ? sentence : sid ? getSentence(sid) : undefined;
+        if (
+          targetSentence &&
+          !Number.isNaN(idx) &&
+          (targetSentence.id !== sentence.id || idx !== tokenIndex)
+        ) {
+          inspectToken(targetSentence, idx, hit);
+          return;
+        }
+      }
+      break;
+    }
+    closeOverlay();
+  };
+
   return (
     <>
       <div
         className="hu-overlay-backdrop"
         onClick={(e) => {
           e.stopPropagation();
-          closeOverlay();
+          handleBackdropPoint(e.clientX, e.clientY);
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          handleBackdropPoint(e.clientX, e.clientY);
         }}
       />
       <div

@@ -620,4 +620,23 @@ describe('Trails-in-the-Sky Tactical Combat Engine', () => {
       ).toBe(true);
     }
   });
+
+  it('aligns Sorrend AT-bar turn bonuses across current and upcoming slots without skipping index 0', () => {
+    const state = createBattleState(ENCOUNTERS.egyetem_tutorial);
+    state.activeTurnBonus = null;
+    state.turnBonusQueue = ['crit', 'ep_charge', 'hp_heal', null, 'cp_boost', ...state.turnBonusQueue];
+
+    const before = computeATPreview(state);
+    expect(before[0].bonus).toBeNull();
+    expect(before[1].bonus).toBe('crit');
+    expect(before[2].bonus).toBe('ep_charge');
+    expect(before[3].bonus).toBe('hp_heal');
+
+    advanceToNextTurn(state);
+    expect(state.activeTurnBonus).toBe('crit');
+
+    const after = computeATPreview(state);
+    expect(after[0].bonus).toBe('crit');
+    expect(after[1].bonus).toBe('ep_charge');
+  });
 });

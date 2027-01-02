@@ -142,6 +142,8 @@ const HuWord: React.FC<HuWordProps> = ({
     <span
       className={classes}
       data-hu-token={token.id}
+      data-hu-sentence={sentence.id}
+      data-hu-token-index={tokenIndex}
       {...lp}
       {...(logHandlers ?? {})}
     >

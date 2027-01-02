@@ -141,6 +141,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
     enemies: [
       { unitDefId: 'spicli', coord: { col: 5, row: 1 } },
       { unitDefId: 'cenzor', coord: { col: 6, row: 2 } },
+      { unitDefId: 'grenadier', coord: { col: 6, row: 3 } },
       { unitDefId: 'spicli', coord: { col: 5, row: 4 } },
     ],
     introBarkId: 'bark.ch2.press_push',

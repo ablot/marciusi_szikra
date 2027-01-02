@@ -43,8 +43,9 @@ export const TitleScreen: React.FC = () => {
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
 
-        // Painted backdrop (darkened) if available in manifest
+        // Painted backdrop (dedicated 1848 key art) if available in manifest
         const bg =
+          assetManager.getBattleBackdrop('title_key_art') ??
           assetManager.getBattleBackdrop('danube_hajohid') ??
           assetManager.getBattleBackdrop('pest_plaza');
         if (bg) {
@@ -54,10 +55,10 @@ export const TitleScreen: React.FC = () => {
           const dw = bw * scale;
           const dh = bh * scale;
           ctx.save();
-          ctx.globalAlpha = 0.42;
+          ctx.globalAlpha = 0.72;
           ctx.drawImage(bg, (w - dw) / 2, (h - dh) / 2, dw, dh);
           ctx.restore();
-          ctx.fillStyle = 'rgba(18, 11, 8, 0.48)';
+          ctx.fillStyle = 'rgba(18, 11, 8, 0.34)';
           ctx.fillRect(0, 0, w, h);
         }
 
@@ -140,6 +141,9 @@ export const TitleScreen: React.FC = () => {
         <p className="title-hint">
           <strong>Tartsd nyomva</strong> bármelyik szót a fordításhoz (Mac: <strong>jobb klikk</strong> vagy{' '}
           <strong>Shift+klikk</strong>), majd koppints a <strong>„Még”</strong> gombra a nyelvtanért!
+        </p>
+        <p className="title-hint-en">
+          Hold / right-click any word to translate · Tap Még for grammar
         </p>
 
         <button

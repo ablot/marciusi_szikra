@@ -30,8 +30,18 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
   const tapTimerRef = useRef<number | null>(null);
   const anyModalOpenRef = useRef<boolean>(anyModalOpen);
   anyModalOpenRef.current = anyModalOpen;
+  const prevDialogueRef = useRef<boolean>(Boolean(snap.activeDialogue));
+  const lastDialogueCloseAtRef = useRef<number>(-Infinity);
   const map = MAPS[snap.mapId] ?? MAPS.pilvax;
-  const objective = getCurrentObjective(snap.flags);
+  const objective = getCurrentObjective(snap.flags, snap.mapId);
+
+  useEffect(() => {
+    const isOpen = Boolean(snap.activeDialogue);
+    if (prevDialogueRef.current && !isOpen) {
+      lastDialogueCloseAtRef.current = performance.now();
+    }
+    prevDialogueRef.current = isOpen;
+  }, [snap.activeDialogue]);
 
   const clearWalk = () => {
     if (walkTimerRef.current !== null) {
@@ -71,6 +81,7 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
       else if (k === 'm') { onOpenTerkep(); }
       else if (k === 'enter' || k === ' ' || k === 'z') {
         e.preventDefault();
+        if (performance.now() - lastDialogueCloseAtRef.current < 250) return;
         clearWalk();
         gameStore.interactNearest();
       }
@@ -145,28 +156,103 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
     if (tx < 0 || tx >= map.width || ty < 0 || ty >= map.height) return;
 
     clearWalk();
-    tapTargetRef.current = { x: tx, y: ty };
+    let targetX = tx;
+    let targetY = ty;
+    let npc = map.npcs.find(
+      (n) => (!n.visible || n.visible(snap.flags)) && n.x === tx && n.y === ty
+    );
+    let inter = map.interactables.find(
+      (i) => i.x === tx && i.y === ty && (!i.visible || i.visible(snap.flags))
+    );
+
+    // Forgiving visual hitbox for slightly off-center taps on an NPC sprite (head extends above tile)
+    if (!npc && !inter) {
+      let bestNpcDist = Infinity;
+      for (const n of map.npcs) {
+        if (n.visible && !n.visible(snap.flags)) continue;
+        const left = m.ox + (n.x - 0.15) * m.tileSize;
+        const right = m.ox + (n.x + 1.15) * m.tileSize;
+        const top = m.oy + (n.y - 0.35) * m.tileSize;
+        const bottom = m.oy + (n.y + 0.95) * m.tileSize;
+        if (lx >= left && lx <= right && ly >= top && ly <= bottom) {
+          const cx = m.ox + (n.x + 0.5) * m.tileSize;
+          const cy = m.oy + (n.y + 0.35) * m.tileSize;
+          const dist = Math.hypot(lx - cx, ly - cy);
+          if (dist < bestNpcDist) {
+            bestNpcDist = dist;
+            npc = n;
+          }
+        }
+      }
+      if (npc) {
+        targetX = npc.x;
+        targetY = npc.y;
+      }
+    }
+
+    let path =
+      Math.abs(targetX - snap.playerX) + Math.abs(targetY - snap.playerY) === 1 && (npc || inter)
+        ? [{ x: targetX, y: targetY }]
+        : findWalkPath(map.id, snap.playerX, snap.playerY, targetX, targetY);
+
+    // If user tapped an impassable tile (e.g. table/wall) beside an NPC, interactable, or walkable tile, snap to it
+    if (path.length === 0 && !npc && !inter) {
+      const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+      for (const [dx, dy] of dirs) {
+        const nx = tx + dx;
+        const ny = ty + dy;
+        const adjNpc = map.npcs.find(
+          (n) => (!n.visible || n.visible(snap.flags)) && n.x === nx && n.y === ny
+        );
+        const adjInter = !adjNpc
+          ? map.interactables.find(
+              (i) => i.x === nx && i.y === ny && (!i.visible || i.visible(snap.flags))
+            )
+          : undefined;
+        if (!adjNpc && !adjInter) continue;
+        const adjPath =
+          Math.abs(nx - snap.playerX) + Math.abs(ny - snap.playerY) === 1
+            ? [{ x: nx, y: ny }]
+            : findWalkPath(map.id, snap.playerX, snap.playerY, nx, ny);
+        if (adjPath.length > 0 && (path.length === 0 || adjPath.length < path.length)) {
+          npc = adjNpc;
+          inter = adjInter;
+          targetX = nx;
+          targetY = ny;
+          path = adjPath;
+        }
+      }
+      if (path.length === 0) {
+        for (const [dx, dy] of dirs) {
+          const nx = tx + dx;
+          const ny = ty + dy;
+          if (nx < 0 || nx >= map.width || ny < 0 || ny >= map.height) continue;
+          const ch = map.layout[ny]?.[nx] ?? '#';
+          if (ch === '#' || ch === 'w' || ch === 't' || ch === 'p') continue;
+          const adjPath = findWalkPath(map.id, snap.playerX, snap.playerY, nx, ny);
+          if (adjPath.length > 0 && (path.length === 0 || adjPath.length < path.length)) {
+            targetX = nx;
+            targetY = ny;
+            path = adjPath;
+          }
+        }
+      }
+    }
+
+    tapTargetRef.current = { x: targetX, y: targetY };
     if (tapTimerRef.current !== null) window.clearTimeout(tapTimerRef.current);
     tapTimerRef.current = window.setTimeout(() => {
       tapTargetRef.current = null;
       tapTimerRef.current = null;
     }, 500);
 
-    const npc = map.npcs.find(
-      (n) => (!n.visible || n.visible(snap.flags)) && n.x === tx && n.y === ty
-    );
-    const inter = map.interactables.find(
-      (i) => i.x === tx && i.y === ty && (!i.visible || i.visible(snap.flags))
-    );
-
     // Adjacent instant interaction (turn to face target first, then trigger)
-    if (Math.abs(tx - snap.playerX) + Math.abs(ty - snap.playerY) === 1 && (npc || inter)) {
-      gameStore.movePlayer(tx - snap.playerX, ty - snap.playerY);
+    if (Math.abs(targetX - snap.playerX) + Math.abs(targetY - snap.playerY) === 1 && (npc || inter)) {
+      gameStore.movePlayer(targetX - snap.playerX, targetY - snap.playerY);
       if (npc) { gameStore.interactNpc(npc.id); return; }
       if (inter) { gameStore.inspectInteractable(inter.id); return; }
     }
 
-    const path = findWalkPath(map.id, snap.playerX, snap.playerY, tx, ty);
     if (path.length === 0) return;
 
     let stepIdx = 0;
@@ -180,11 +266,14 @@ export const ExplorationView: React.FC<ExplorationViewProps> = ({
       const next = path[stepIdx++];
       const dx = next.x - cur.playerX;
       const dy = next.y - cur.playerY;
-      gameStore.movePlayer(dx, dy);
-      if ((npc || inter) && next.x === tx && next.y === ty) {
+      const isTargetInteract = Boolean((npc || inter) && next.x === targetX && next.y === targetY);
+      const moved = gameStore.movePlayer(dx, dy);
+      if (isTargetInteract) {
         clearWalk();
         if (npc) gameStore.interactNpc(npc.id);
         else if (inter) gameStore.inspectInteractable(inter.id);
+      } else if (!moved) {
+        clearWalk();
       }
     }, 125);
   };

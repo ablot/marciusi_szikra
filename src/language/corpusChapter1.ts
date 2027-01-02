@@ -30,7 +30,7 @@ export const CORPUS_CHAPTER_1: Record<string, HuSentence> = {
       w('de', 'de', 'conj', 'but'),
       w('a', 'a', 'det', 'the'),
       w('szívemben', 'szív', 'noun', 'in my heart', {
-        m: [['szív', 'stem', 'heart'], ['-em', 'possessive', 'my'], ['-ben', 'case', 'in (inessive)', 'inessivus']],
+        m: [['szív', 'stem', 'heart'], ['-em', 'possessive', 'my'], ['-ben', 'case', 'in', 'inessivus']],
         harmony: ['front-unrounded', 'Front vowel í → takes -em and -ben.'],
         lit: 'heart-MY-IN',
       }),

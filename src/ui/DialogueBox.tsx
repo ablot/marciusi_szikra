@@ -117,9 +117,16 @@ export const DialogueBox: React.FC = () => {
                 {dlg.lineIndex + 1}/{dlg.lines.length} · Szó hosszan = segítség
               </span>
             </div>
-            <span className="dialogue-next-indicator">
+            <button
+              type="button"
+              className="dialogue-next-indicator"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleAdvance();
+              }}
+            >
               {dlg.lineIndex + 1 < dlg.lines.length ? 'Tovább ▸' : dlg.triggerBattle ? 'Csata! ▸' : 'Kész ▸'}
-            </span>
+            </button>
           </div>
         </div>
       </div>

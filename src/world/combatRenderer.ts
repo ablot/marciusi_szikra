@@ -1,6 +1,7 @@
 import { assetManager, drawSprite, type SpriteDir } from '@/art/assetManager';
 import { PALETTE } from '@/art/palette';
 import type { WeatherSystem } from '@/art/particles';
+import { SKILLS } from '@/combat/data/skills';
 import { sameCoord } from '@/combat/grid';
 import type { BattleState, TileCoord } from '@/combat/types';
 
@@ -33,20 +34,20 @@ interface BackdropPreset {
 
 const ENCOUNTER_PRESETS: Record<string, BackdropPreset> = {
   egyetem_tutorial: {
-    bgId: 'pest_plaza',
+    bgId: 'egyetem_ter',
     terrainId: 'cobble',
     tint: 'rgba(28, 44, 62, 0.24)',
     fog: 'rgba(34, 48, 64, 0.62)',
-    cropX: 0.45,
+    cropX: 0.5,
     isRainy: true,
   },
   nyomda_krenn: {
-    bgId: 'pest_plaza',
+    bgId: 'landerer_press',
     terrainId: 'flagstone',
-    tint: 'rgba(56, 40, 26, 0.22)',
-    fog: 'rgba(52, 38, 28, 0.60)',
-    cropX: 0.72,
-    isRainy: true,
+    tint: 'rgba(44, 28, 16, 0.16)',
+    fog: 'rgba(38, 24, 16, 0.56)',
+    cropX: 0.52,
+    isRainy: false,
     hasLeaflets: true,
   },
   belvaros_spicli_csapda: {
@@ -101,12 +102,14 @@ for (let i = 0; i < 6; i++) ROW_T.push(ROW_T[i] + ROW_WEIGHTS[i] / ROW_SUM);
 
 export function computeGridMetrics(width: number, height: number): CombatGridMetrics {
   const isPortraitNarrow = width < 560;
-  const topFrac = isPortraitNarrow ? 0.34 : 0.36;
-  const gridFrac = isPortraitNarrow ? 0.60 : 0.58;
+  const topFrac = isPortraitNarrow ? 0.35 : 0.41;
 
   const gridTop = Math.round(height * topFrac);
-  const gridBottom = Math.round(height * (topFrac + gridFrac));
-  const wBot = Math.min(width - (isPortraitNarrow ? 16 : 56), isPortraitNarrow ? 430 : 900);
+  const gridBottom = Math.max(gridTop + 120, Math.round(height - (isPortraitNarrow ? 8 : 10)));
+  const wBot = Math.min(
+    isPortraitNarrow ? width - 12 : width * 0.88,
+    isPortraitNarrow ? 430 : 1060
+  );
   const taper = isPortraitNarrow ? 0.86 : 0.80; // keeps back-row mobile tiles >=42px!
   const wTop = Math.round(wBot * taper);
   const cx = Math.floor(width / 2);
@@ -126,6 +129,46 @@ export function computeGridMetrics(width: number, height: number): CombatGridMet
     ox: Math.floor(cx - wBot / 2),
     oy: gridTop,
   };
+}
+
+const posMod = (n: number, mod: number) => ((n % mod) + mod) % mod;
+
+function rowYExt(m: CombatGridMetrics, row: number): number {
+  const gridH = m.gridBottom - m.gridTop;
+  if (row < 0) {
+    const stepTop = gridH * ROW_T[1] * 0.85;
+    return Math.max(0, m.gridTop + row * stepTop);
+  }
+  if (row > 6) {
+    return m.height + 4;
+  }
+  return m.gridTop + gridH * ROW_T[row];
+}
+
+function rowWidthExt(m: CombatGridMetrics, row: number): number {
+  const dw = m.wBot - m.wTop;
+  const gridH = Math.max(1, m.gridBottom - m.gridTop);
+  if (row < 0) {
+    const t = row * ROW_T[1] * 0.85;
+    return Math.max(m.wTop * 0.5, m.wTop + dw * t);
+  }
+  if (row > 6) {
+    const extraT = (m.height + 4 - m.gridBottom) / gridH;
+    return m.wBot + dw * extraT;
+  }
+  return m.wTop + dw * ROW_T[row];
+}
+
+function tileQuadExt(m: CombatGridMetrics, col: number, row: number) {
+  const y0 = rowYExt(m, row);
+  const y1 = rowYExt(m, row + 1);
+  const wt = rowWidthExt(m, row);
+  const wb = rowWidthExt(m, row + 1);
+  const x00 = m.cx - wt / 2 + (wt / 8) * col;
+  const x10 = m.cx - wt / 2 + (wt / 8) * (col + 1);
+  const x01 = m.cx - wb / 2 + (wb / 8) * col;
+  const x11 = m.cx - wb / 2 + (wb / 8) * (col + 1);
+  return { x00, x10, x01, x11, y0, y1 };
 }
 
 function rowY(m: CombatGridMetrics, rowFrac: number): number {
@@ -219,26 +262,21 @@ function buildStageFloorCache(
   if (!c) return null;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  // Front stage cutaway bevel thickness beneath row 5
-  const bevelH = Math.max(12, Math.round((m.gridBottom - m.gridTop) * 0.05));
-  c.fillStyle = state.tileset === 'hajohid' ? '#2A1D12' : '#26211D';
-  c.beginPath();
-  c.moveTo(m.cx - m.wBot / 2, m.gridBottom);
-  c.lineTo(m.cx + m.wBot / 2, m.gridBottom);
-  c.lineTo(m.cx + m.wBot / 2 - 4, m.gridBottom + bevelH);
-  c.lineTo(m.cx - m.wBot / 2 + 4, m.gridBottom + bevelH);
-  c.closePath();
-  c.fill();
-  c.strokeStyle = 'rgba(200, 154, 66, 0.35)';
-  c.lineWidth = 1;
-  c.stroke();
+  const gridH = m.gridBottom - m.gridTop;
+  const colWTop = Math.max(24, m.wTop / 8);
+  const extraCols = Math.ceil((m.width - m.wTop) / (2 * colWTop)) + 2;
 
-  // Perspective textured base tiles
-  for (let r = 0; r < 6; r++) {
-    for (let col = 0; col < 8; col++) {
-      const tile = state.grid.tiles[r][col];
-      const q = tileQuad(m, col, r);
-      const checker = (r + col) % 2 === 0;
+  // Pass A: Full-width perspective ground plane extending past both edges & to canvas bottom
+  for (let r = -1; r <= 6; r++) {
+    for (let col = -extraCols; col <= 7 + extraCols; col++) {
+      const inArena = r >= 0 && r < 6 && col >= 0 && col < 8;
+      const q = tileQuadExt(m, col, r);
+      const minX = Math.min(q.x00, q.x01);
+      const maxX = Math.max(q.x10, q.x11);
+      const qW = maxX - minX;
+      const qH = q.y1 - q.y0;
+      if (qW <= 0 || qH <= 0 || maxX < -2 || minX > m.width + 2) continue;
+      const checker = posMod(r + col, 2) === 0;
 
       c.save();
       traceQuad(c, q);
@@ -247,11 +285,9 @@ function buildStageFloorCache(
       if (floorImg) {
         const iw = (floorImg as HTMLImageElement).width || 256;
         const ih = (floorImg as HTMLImageElement).height || 256;
-        const sx = ((col * 47 + r * 31) % Math.max(1, iw - 128));
-        const sy = ((col * 29 + r * 53) % Math.max(1, ih - 128));
-        const minX = Math.min(q.x00, q.x01);
-        const maxX = Math.max(q.x10, q.x11);
-        c.drawImage(floorImg, sx, sy, 128, 128, minX, q.y0, maxX - minX, q.y1 - q.y0);
+        const sx = posMod(col * 47 + r * 31, Math.max(1, iw - 128));
+        const sy = posMod(col * 29 + r * 53, Math.max(1, ih - 128));
+        c.drawImage(floorImg, sx, sy, 128, 128, minX, q.y0, qW, qH);
       } else {
         c.fillStyle = state.tileset === 'hajohid'
           ? checker ? '#876342' : '#7A5739'
@@ -259,51 +295,156 @@ function buildStageFloorCache(
         c.fill();
       }
 
-      // Subtle checkerboard shade for instant tactical coordinate counting
-      c.fillStyle = checker ? 'rgba(255, 248, 232, 0.05)' : 'rgba(12, 10, 10, 0.10)';
-      c.fillRect(Math.min(q.x00, q.x01), q.y0, Math.max(q.x10, q.x11) - Math.min(q.x00, q.x01), q.y1 - q.y0);
+      if (inArena) {
+        const tile = state.grid.tiles[r][col];
+        // Subtle checkerboard shade for instant tactical coordinate counting
+        c.fillStyle = checker ? 'rgba(255, 248, 232, 0.04)' : 'rgba(12, 10, 10, 0.08)';
+        c.fillRect(minX, q.y0, qW, qH);
 
-      // Mud feathered blend
-      if (tile.type === 'mud') {
-        if (mudImg) {
-          c.globalAlpha = 0.78;
-          c.drawImage(mudImg, 0, 0, 256, 256, Math.min(q.x00, q.x01), q.y0, Math.max(q.x10, q.x11) - Math.min(q.x00, q.x01), q.y1 - q.y0);
-          c.globalAlpha = 1;
-        } else {
-          c.fillStyle = 'rgba(72, 54, 38, 0.72)';
+        // Mud feathered blend
+        if (tile.type === 'mud') {
+          if (mudImg) {
+            c.globalAlpha = 0.78;
+            c.drawImage(mudImg, 0, 0, 256, 256, minX, q.y0, qW, qH);
+            c.globalAlpha = 1;
+          } else {
+            c.fillStyle = 'rgba(72, 54, 38, 0.72)';
+            c.fill();
+          }
+        } else if (tile.type === 'cover') {
+          c.fillStyle = 'rgba(184, 159, 114, 0.34)';
+          c.fill();
+        } else if (tile.type === 'barricade') {
+          c.fillStyle = 'rgba(24, 16, 12, 0.56)';
           c.fill();
         }
-      } else if (tile.type === 'cover') {
-        c.fillStyle = 'rgba(184, 159, 114, 0.34)';
-        c.fill();
-      } else if (tile.type === 'barricade') {
-        c.fillStyle = 'rgba(24, 16, 12, 0.56)';
-        c.fill();
-      }
 
-      // Subtle depth tint toward back horizon
-      const depthAlpha = (1 - r / 5) * 0.18;
-      if (depthAlpha > 0) {
-        c.fillStyle = `rgba(18, 22, 30, ${depthAlpha})`;
-        c.fillRect(Math.min(q.x00, q.x01), q.y0, Math.max(q.x10, q.x11) - Math.min(q.x00, q.x01), q.y1 - q.y0);
+        // Gentle depth tint toward back horizon
+        const depthAlpha = (1 - r / 5) * 0.16;
+        if (depthAlpha > 0) {
+          c.fillStyle = `rgba(18, 22, 30, ${depthAlpha})`;
+          c.fillRect(minX, q.y0, qW, qH);
+        }
+      } else {
+        // Off-grid apron: ambient darkening that deepens gently further from playable arena
+        const distCol = col < 0 ? -col : col >= 8 ? col - 7 : 0;
+        const apronAlpha = Math.min(0.46, 0.24 + distCol * 0.05);
+        c.fillStyle = `rgba(14, 10, 8, ${apronAlpha})`;
+        c.fillRect(minX, q.y0, qW, qH);
+        const depthAlpha = r < 0 ? 0.24 : Math.max(0, (1 - Math.min(5, r) / 5) * 0.16);
+        if (depthAlpha > 0) {
+          c.fillStyle = `rgba(18, 22, 30, ${depthAlpha})`;
+          c.fillRect(minX, q.y0, qW, qH);
+        }
       }
       c.restore();
 
-      // Recessed mortar/gridline
-      traceQuad(c, q);
-      c.strokeStyle = 'rgba(16, 12, 8, 0.34)';
-      c.lineWidth = 1;
-      c.stroke();
+      // Softer etched mortar/gridlines ONLY on playable 8x6 tiles
+      if (inArena) {
+        traceQuad(c, q);
+        c.strokeStyle = 'rgba(16, 12, 8, 0.24)';
+        c.lineWidth = 1;
+        c.stroke();
+      }
     }
   }
 
-  // Rim highlight along back curb of row 0
-  c.strokeStyle = 'rgba(248, 243, 230, 0.25)';
+  // Pass B: Smooth horizon alpha feather dissolving the top edge into the painted backdrop
+  const featherTop = rowYExt(m, -1);
+  const featherMid = Math.max(featherTop + 1, m.gridTop - 2);
+  const featherEnd = Math.min(m.height, m.gridTop + Math.round(gridH * 0.11));
+  c.save();
+  c.globalCompositeOperation = 'destination-in';
+  const alphaMask = c.createLinearGradient(0, featherTop, 0, m.height);
+  alphaMask.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  alphaMask.addColorStop(Math.min(1, (featherMid - featherTop) / Math.max(1, m.height - featherTop)), 'rgba(0, 0, 0, 0.72)');
+  alphaMask.addColorStop(Math.min(1, (featherEnd - featherTop) / Math.max(1, m.height - featherTop)), 'rgba(0, 0, 0, 1)');
+  alphaMask.addColorStop(1, 'rgba(0, 0, 0, 1)');
+  c.fillStyle = alphaMask;
+  c.fillRect(0, 0, m.width, m.height);
+  c.restore();
+
+  // Pass C: Contextual bridge rail posts, playable arena perimeter & soft edge vignette
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+
+  // Hajóhíd full-width weathered timber rail hint along the bridge horizon
+  if (state.tileset === 'hajohid') {
+    const railY = m.gridTop - 10;
+    c.strokeStyle = 'rgba(215, 188, 140, 0.22)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(0, railY);
+    c.lineTo(m.width, railY);
+    c.stroke();
+
+    c.strokeStyle = 'rgba(58, 40, 26, 0.45)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(0, railY + 2);
+    c.lineTo(m.width, railY + 2);
+    c.stroke();
+
+    const postStep = Math.max(56, Math.round(m.wTop / 8));
+    for (let px = (m.cx % postStep); px <= m.width; px += postStep) {
+      c.fillStyle = '#3A281A';
+      c.fillRect(px - 2.5, m.gridTop - 18, 5, 20);
+      c.fillStyle = 'rgba(215, 188, 140, 0.22)';
+      c.fillRect(px - 2, m.gridTop - 18, 1.5, 18);
+    }
+  }
+
+  // Soft left/right edge vignette framing the ground plane cinematically
+  const vigW = Math.max(40, Math.round(m.width * 0.12));
+  const leftVig = c.createLinearGradient(0, 0, vigW, 0);
+  leftVig.addColorStop(0, 'rgba(10, 7, 5, 0.56)');
+  leftVig.addColorStop(1, 'rgba(10, 7, 5, 0)');
+  c.fillStyle = leftVig;
+  c.fillRect(0, m.gridTop - 24, vigW, m.height - (m.gridTop - 24));
+
+  const rightVig = c.createLinearGradient(m.width - vigW, 0, m.width, 0);
+  rightVig.addColorStop(0, 'rgba(10, 7, 5, 0)');
+  rightVig.addColorStop(1, 'rgba(10, 7, 5, 0.56)');
+  c.fillStyle = rightVig;
+  c.fillRect(m.width - vigW, m.gridTop - 24, vigW, m.height - (m.gridTop - 24));
+
+  // Subtle playable 8x6 trapezoid perimeter + crisp 10px corner L-ticks
+  const tlX = m.cx - m.wTop / 2;
+  const trX = m.cx + m.wTop / 2;
+  const blX = m.cx - m.wBot / 2;
+  const brX = m.cx + m.wBot / 2;
+  c.beginPath();
+  c.moveTo(tlX, m.gridTop);
+  c.lineTo(trX, m.gridTop);
+  c.lineTo(brX, m.gridBottom);
+  c.lineTo(blX, m.gridBottom);
+  c.closePath();
+  c.strokeStyle = 'rgba(240, 202, 114, 0.26)';
+  c.lineWidth = 1.25;
+  c.stroke();
+
+  const tick = 10;
+  c.strokeStyle = 'rgba(240, 202, 114, 0.52)';
   c.lineWidth = 2;
   c.beginPath();
-  c.moveTo(m.cx - m.wTop / 2, m.gridTop);
-  c.lineTo(m.cx + m.wTop / 2, m.gridTop);
+  // Top-left
+  c.moveTo(tlX, m.gridTop + tick);
+  c.lineTo(tlX, m.gridTop);
+  c.lineTo(tlX + tick, m.gridTop);
+  // Top-right
+  c.moveTo(trX - tick, m.gridTop);
+  c.lineTo(trX, m.gridTop);
+  c.lineTo(trX, m.gridTop + tick);
+  // Bottom-left
+  c.moveTo(blX, m.gridBottom - tick);
+  c.lineTo(blX, m.gridBottom);
+  c.lineTo(blX + tick, m.gridBottom);
+  // Bottom-right
+  c.moveTo(brX - tick, m.gridBottom);
+  c.lineTo(brX, m.gridBottom);
+  c.lineTo(brX, m.gridBottom - tick);
   c.stroke();
+  c.restore();
 
   cacheKey = key;
   stageFloorCache = canvas;
@@ -351,13 +492,12 @@ export function renderCombatGrid(
     const dyFull = Math.min(0, height - dhFull) * 0.25;
     ctx.drawImage(bgImg, dxFull, dyFull, dwFull, dhFull);
 
-    // Smooth vertical vignette/darkening behind the tactical floor (no hard seam)
-    const fadeStart = Math.max(0, m.gridTop - 64);
+    // Smooth vertical vignette/darkening behind the tactical floor (keeps upper painting vibrant)
+    const fadeStart = Math.max(0, m.gridTop - 48);
     const floorFade = ctx.createLinearGradient(0, fadeStart, 0, height);
     floorFade.addColorStop(0.0, 'rgba(14, 10, 8, 0)');
-    floorFade.addColorStop(0.24, 'rgba(14, 10, 8, 0.40)');
-    floorFade.addColorStop(0.62, 'rgba(14, 10, 8, 0.62)');
-    floorFade.addColorStop(1.0, 'rgba(10, 7, 5, 0.80)');
+    floorFade.addColorStop(0.35, 'rgba(14, 10, 8, 0.26)');
+    floorFade.addColorStop(1.0, 'rgba(10, 7, 5, 0.55)');
     ctx.fillStyle = floorFade;
     ctx.fillRect(0, fadeStart, width, height - fadeStart);
   } else {
@@ -372,27 +512,32 @@ export function renderCombatGrid(
   ctx.fillStyle = preset.tint;
   ctx.fillRect(0, 0, width, height);
 
-  // Soft horizon atmosphere mist band
-  const seam = ctx.createLinearGradient(0, m.gridTop - 36, 0, m.gridTop + 36);
+  // Soft horizon atmosphere mist band knitting painting and perspective ground together
+  const seam = ctx.createLinearGradient(0, m.gridTop - 32, 0, m.gridTop + 28);
   seam.addColorStop(0, 'rgba(18, 18, 24, 0)');
   seam.addColorStop(0.5, preset.fog);
   seam.addColorStop(1, 'rgba(18, 18, 24, 0)');
   ctx.save();
-  ctx.globalAlpha = 0.65;
+  ctx.globalAlpha = 0.50;
   ctx.fillStyle = seam;
-  ctx.fillRect(0, m.gridTop - 36, width, 72);
+  ctx.fillRect(0, m.gridTop - 32, width, 60);
   ctx.restore();
 
-  // Danube animated water ripples peeking beneath Hajóhíd bridge deck
+  // Danube animated river-mist streaks drifting just above the Hajóhíd bridge horizon
   if (preset.hasMist) {
-    ctx.fillStyle = 'rgba(26, 62, 76, 0.72)';
-    ctx.fillRect(0, m.gridBottom + 10, width, height - m.gridBottom);
+    ctx.save();
     for (let i = 0; i < 10; i++) {
-      const rx = ((i * 113 + timeSec * 24) % (width + 80)) - 40;
-      const ry = m.gridBottom + 16 + (i % 3) * 10;
-      ctx.fillStyle = 'rgba(180, 224, 232, 0.25)';
-      ctx.fillRect(rx, ry, 42, 2);
+      const rx = ((i * 113 + timeSec * 18) % (width + 120)) - 60;
+      const ry = m.gridTop - 24 + (i % 4) * 10;
+      const rw = 52 + (i % 3) * 24;
+      const mg = ctx.createLinearGradient(rx, ry, rx + rw, ry);
+      mg.addColorStop(0, 'rgba(186, 226, 234, 0)');
+      mg.addColorStop(0.5, 'rgba(186, 226, 234, 0.16)');
+      mg.addColorStop(1, 'rgba(186, 226, 234, 0)');
+      ctx.fillStyle = mg;
+      ctx.fillRect(rx, ry, rw, 5);
     }
+    ctx.restore();
   }
 
   // 2. Pre-baked 2.5D Perspective Floor (DPR-scaled)
@@ -421,14 +566,53 @@ export function renderCombatGrid(
         ctx.ellipse(tc.x - tc.w * 0.1, tc.y, tc.w * 0.06 + rip * 9, tc.h * 0.05 + rip * 5, 0, 0, Math.PI * 2);
         ctx.stroke();
       } else if (tile.type === 'hazard') {
-        ctx.fillStyle = `rgba(245, 110, 20, ${pulse + 0.18})`;
-        ctx.beginPath();
-        ctx.ellipse(tc.x, tc.y, tc.w * 0.28, tc.h * 0.22, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#FEF08A';
-        ctx.beginPath();
-        ctx.arc(tc.x + Math.sin(timeSec * 7 + c) * 4, tc.y - 4 - ((timeSec * 18 + r * 9) % 12), 2, 0, Math.PI * 2);
-        ctx.fill();
+        if (tile.tempDuration !== undefined) {
+          // Temporary spawned smoke/sulfur cloud (e.g., Kénköd) — clearly translucent & dissipating
+          const fadeScale = tile.tempDuration <= 1 ? 0.52 : 0.86;
+          const driftX = Math.sin(timeSec * 2.1 + c * 1.3 + r) * 3.5;
+          const driftY = Math.cos(timeSec * 1.6 + r * 1.1) * 2;
+          ctx.save();
+          ctx.globalAlpha = fadeScale;
+          ctx.fillStyle = `rgba(218, 178, 72, ${0.26 + Math.sin(timeSec * 4 + c) * 0.06})`;
+          ctx.beginPath();
+          ctx.ellipse(tc.x + driftX, tc.y + driftY, tc.w * 0.34, tc.h * 0.26, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(245, 224, 138, ${0.22 + Math.cos(timeSec * 3.5 + r) * 0.06})`;
+          ctx.beginPath();
+          ctx.ellipse(tc.x - driftX * 0.8, tc.y - 4 + driftY * 0.5, tc.w * 0.22, tc.h * 0.16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Soft dissipating wisps
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
+          for (let i = 0; i < 2; i++) {
+            const wy = tc.y - 4 - ((timeSec * 14 + r * 7 + i * 9) % 14);
+            const wx = tc.x + Math.sin(timeSec * 3 + c + i * 2.5) * (tc.w * 0.14);
+            ctx.beginPath();
+            ctx.arc(wx, wy, 2.2 - i * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Subtle remaining-turn badge so players know it is temporary
+          const badgeX = q.x11 - 9;
+          const badgeY = q.y0 + 9;
+          ctx.fillStyle = 'rgba(24, 16, 10, 0.72)';
+          ctx.beginPath();
+          ctx.arc(badgeX, badgeY, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = '700 8px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#FDE68A';
+          ctx.fillText(String(tile.tempDuration), badgeX, badgeY + 0.5);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = `rgba(245, 110, 20, ${pulse + 0.18})`;
+          ctx.beginPath();
+          ctx.ellipse(tc.x, tc.y, tc.w * 0.28, tc.h * 0.22, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FEF08A';
+          ctx.beginPath();
+          ctx.arc(tc.x + Math.sin(timeSec * 7 + c) * 4, tc.y - 4 - ((timeSec * 18 + r * 9) % 12), 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (tile.type === 'cover') {
         // 2-tier stacked burlap sandbag wall + crisp vector brass shield badge
         const wallW = tc.w * 0.72;
@@ -575,8 +759,10 @@ export function renderCombatGrid(
     }
   }
 
-  // 4. Y-sorted Barricades & Combat Units
+  // 4. Y-sorted Barricades & Combat Units (sprites first, then dedicated top overlay pass)
   const drawables: Array<{ sortY: number; draw: () => void }> = [];
+  const unitOverlays: Array<() => void> = [];
+  const previewSkill = state.preview?.skillId ? SKILLS[state.preview.skillId] : undefined;
 
   for (let r = 0; r < 6; r++) {
     for (let c = 0; c < 8; c++) {
@@ -882,6 +1068,20 @@ export function renderCombatGrid(
           ctx.stroke();
         }
 
+        // Preview ghost marker
+        if (isStaged && !sameCoord(u.coord, drawCoord)) {
+          const orig = tileCenter(m, u.coord.col, u.coord.row);
+          ctx.fillStyle = 'rgba(248, 243, 230, 0.30)';
+          ctx.beginPath();
+          ctx.arc(orig.x, orig.y, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      },
+    });
+
+    // Dedicated top overlay pass for living units (never occluded by foreground unit sprites)
+    if (!isDying) {
+      unitOverlays.push(() => {
         // HP micro bar
         const bw = Math.max(30, tc.w * 0.74);
         const bh = 5;
@@ -897,42 +1097,65 @@ export function renderCombatGrid(
         if (tc.w >= 54) {
           ctx.font = `700 ${Math.max(9, Math.min(11, Math.round(tc.w * 0.13)))}px "Noto Sans", sans-serif`;
           ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
           const label = u.nameHu.replace('Von ', '');
           const lw = ctx.measureText(label).width + 6;
-          ctx.fillStyle = 'rgba(18, 11, 8, 0.84)';
+          ctx.fillStyle = 'rgba(18, 11, 8, 0.88)';
           ctx.fillRect(tc.x - lw / 2, by + bh + 1, lw, 12);
           ctx.fillStyle = u.faction === 'ally' ? '#F0CA72' : '#FCA5A5';
           ctx.fillText(label, tc.x, by + bh + 10);
         }
 
-        // Preview ghost marker
-        if (isStaged && !sameCoord(u.coord, drawCoord)) {
-          const orig = tileCenter(m, u.coord.col, u.coord.row);
-          ctx.fillStyle = 'rgba(248, 243, 230, 0.30)';
-          ctx.beginPath();
-          ctx.arc(orig.x, orig.y, 7, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Preview estimate chip
+        // Preview estimate chip (suppresses -0 for utility/buff skills)
         const est = state.preview?.perTargetEstimates.find((e) => e.unitId === u.id);
         if (est) {
-          const txt = est.isHeal ? `+${est.minAmount}` : est.willImpede ? `MEGSZAKÍT! -${est.minAmount}` : `-${est.minAmount}`;
-          const chipY = feetY - tc.h * 0.92;
+          const isZeroUtility = !est.isHeal && est.minAmount === 0 && est.maxAmount === 0;
+          let txt: string;
+          let color: string;
+          if (isZeroUtility) {
+            const parts: string[] = [];
+            if (previewSkill?.epRestore) parts.push(`+${previewSkill.epRestore}EP`);
+            if (previewSkill?.cpRestore) parts.push(`+${previewSkill.cpRestore}CP`);
+            txt = parts.length > 0 ? parts.join('/') : 'BUFF';
+            color = parts.length > 0 ? '#4ADE80' : '#60A5FA';
+          } else if (est.isHeal) {
+            txt = `+${est.minAmount}`;
+            color = '#4ADE80';
+          } else if (est.willImpede) {
+            txt = `MEGSZAKÍT! -${est.minAmount}`;
+            color = '#38BDF8';
+          } else {
+            txt = `-${est.minAmount}`;
+            color = '#FACC15';
+          }
+          const chipH = 14;
+          const chipCenterY = feetY - Math.round(tc.h * 0.38) - 3;
+          const chipTop = chipCenterY - chipH / 2;
           ctx.font = 'bold 10px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillStyle = 'rgba(20, 12, 8, 0.9)';
+          ctx.textBaseline = 'middle';
           const w = ctx.measureText(txt).width + 8;
-          ctx.fillRect(tc.x - w / 2, chipY - 10, w, 14);
-          ctx.fillStyle = est.isHeal ? '#4ADE80' : est.willImpede ? '#38BDF8' : '#FACC15';
-          ctx.fillText(txt, tc.x, chipY + 1);
+          ctx.save();
+          ctx.fillStyle = 'rgba(14, 9, 6, 0.94)';
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(tc.x - w / 2, chipTop, w, chipH, 4);
+          ctx.fill();
+          ctx.globalAlpha = 0.65;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = color;
+          ctx.fillText(txt, tc.x, chipCenterY + 0.5);
+          ctx.restore();
         }
-      },
-    });
+      });
+    }
   }
 
   drawables.sort((a, b) => a.sortY - b.sortY);
   for (const d of drawables) d.draw();
+  for (const drawOverlay of unitOverlays) drawOverlay();
 
   // 4b. Recent combat effect events (AoE flashes & floating popups)
   const effects = state.recentEffects ?? [];

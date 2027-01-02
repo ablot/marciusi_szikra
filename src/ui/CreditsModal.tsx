@@ -1,4 +1,5 @@
 import React from 'react';
+import { useEscapeToClose } from './useEscapeToClose';
 
 interface CreditsModalProps {
   open: boolean;
@@ -6,6 +7,7 @@ interface CreditsModalProps {
 }
 
 export const CreditsModal: React.FC<CreditsModalProps> = ({ open, onClose }) => {
+  useEscapeToClose(open, onClose);
   if (!open) return null;
 
   return (

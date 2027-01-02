@@ -7,6 +7,7 @@ import {
 } from './atBar';
 import { chooseEnemyAction } from './ai';
 import { ENEMY_TEMPLATES, HERO_TEMPLATES } from './data/units';
+import { getLevelStatBonus, getUnlockedSkillsForHero } from './progression';
 import { SKILLS } from './data/skills';
 import {
   applyStatus,
@@ -73,6 +74,40 @@ export function isTargetInRange(origin: TileCoord, target: TileCoord, skill: Ski
   return manhattan(origin, target) <= Math.max(1, skill.rng || skill.aoeLength || 1);
 }
 
+/**
+ * Validates target occupancy & faction for single-target skills/items.
+ * When `stagedMoveCoord` differs from `actor.coord`, treats the actor as
+ * occupying `stagedMoveCoord` so self-targeting after a staged move previews cleanly.
+ */
+export function isValidSingleTarget(
+  units: Record<string, CombatUnit>,
+  actor: CombatUnit,
+  skill: SkillDef,
+  coord: TileCoord,
+  stagedMoveCoord?: TileCoord | null
+): boolean {
+  if (skill.aoeShape !== 'single') return true;
+  if (skill.targetFilter === 'any_tile') return true;
+
+  const rawOcc = getUnitAt(units, coord);
+  const moved = Boolean(stagedMoveCoord && !sameCoord(stagedMoveCoord, actor.coord));
+  const occ =
+    moved && stagedMoveCoord
+      ? sameCoord(coord, stagedMoveCoord)
+        ? actor
+        : rawOcc?.id === actor.id
+        ? undefined
+        : rawOcc
+      : rawOcc;
+
+  if (skill.targetFilter === 'empty_tile') return !occ;
+  if (skill.targetFilter === 'self') return Boolean(occ && occ.id === actor.id);
+  if (!occ || !occ.alive) return false;
+  if (skill.targetFilter === 'ally') return occ.faction === actor.faction;
+  if (skill.targetFilter === 'enemy') return occ.faction !== actor.faction;
+  return true;
+}
+
 function addEffect(
   state: BattleState,
   kind: BattleState['recentEffects'][number]['kind'],
@@ -92,26 +127,36 @@ export function createBattleState(
   partyIds: string[] = ['petofi', 'julia', 'jokai', 'vasvari'],
   inventory: Record<string, number> = { kave: 3, kotszer: 2, gyufa: 2 },
   seed = 18480315,
-  partyBonuses?: Partial<PartyStatBonuses>
+  partyBonuses?: Partial<PartyStatBonuses>,
+  partyLevel?: number
 ): BattleState {
   const grid = buildGridFromRows(encounter.terrainRows);
   const units: Record<string, CombatUnit> = {};
   let rngState = seed;
   let orderSeed = 0;
+  const lvlBonus = partyLevel !== undefined ? getLevelStatBonus(partyLevel) : null;
 
   partyIds.forEach((pid, idx) => {
     const tmpl = HERO_TEMPLATES[pid];
     if (!tmpl) return;
     const r = rngInt(rngState, 0, 8);
     rngState = r.nextState;
-    const maxHp = tmpl.baseStats.maxHp + (partyBonuses?.maxHp ?? 0);
-    const maxEp = tmpl.baseStats.maxEp + (partyBonuses?.maxEp ?? 0);
-    const atk = tmpl.baseStats.atk + (partyBonuses?.atk ?? 0);
-    const ats = tmpl.baseStats.ats + (partyBonuses?.ats ?? 0);
-    const spd = tmpl.baseStats.spd + (partyBonuses?.spd ?? 0);
+    const maxHp = tmpl.baseStats.maxHp + (lvlBonus?.maxHp ?? 0) + (partyBonuses?.maxHp ?? 0);
+    const maxEp = tmpl.baseStats.maxEp + (lvlBonus?.maxEp ?? 0) + (partyBonuses?.maxEp ?? 0);
+    const atk = tmpl.baseStats.atk + (lvlBonus?.atk ?? 0) + (partyBonuses?.atk ?? 0);
+    const ats = tmpl.baseStats.ats + (lvlBonus?.ats ?? 0) + (partyBonuses?.ats ?? 0);
+    const spd = tmpl.baseStats.spd + (lvlBonus?.spd ?? 0) + (partyBonuses?.spd ?? 0);
     const startCp = Math.min(200, 65 + (partyBonuses?.startCp ?? 0));
+    const unlocked = partyLevel !== undefined ? getUnlockedSkillsForHero(pid, partyLevel) : null;
     units[pid] = {
       ...tmpl,
+      ...(unlocked
+        ? {
+            craftIds: unlocked.craftIds,
+            artIds: unlocked.artIds,
+            sCraftId: unlocked.sCraftId,
+          }
+        : {}),
       baseStats: { ...tmpl.baseStats, maxHp, maxEp, atk, ats, spd },
       turnOrderSeed: orderSeed++,
       coord: { ...(encounter.allySpawns[idx] ?? { col: 1, row: Math.min(5, idx) }) },
@@ -239,19 +284,49 @@ export function advanceToNextTurn(state: BattleState): void {
   state.activeTurnBonus = poppedBonus;
 
   if (poppedBonus === 'hp_heal') {
-    const amt = Math.round(next.baseStats.maxHp * 0.25);
-    next.hp = Math.min(next.baseStats.maxHp, next.hp + amt);
-    addEffect(state, 'heal', next.coord, `+${amt}`, '#16A34A');
-    addLog(state, 'bonus', `${next.nameHu}: Gyógyítás bónusz (+${amt})!`, { actorId: next.id });
+    const rawAmt = Math.round(next.baseStats.maxHp * 0.25);
+    const prevHp = next.hp;
+    next.hp = Math.min(next.baseStats.maxHp, next.hp + rawAmt);
+    const actualAmt = next.hp - prevHp;
+    const castPrefix = !isSBreak && next.casting ? ' (varázslás előtt)' : '';
+    addEffect(state, 'heal', next.coord, actualAmt > 0 ? `+${actualAmt}` : 'MAX', '#16A34A');
+    addLog(
+      state,
+      'bonus',
+      actualAmt > 0
+        ? `${next.nameHu}: Körbónusz (HP+) +${actualAmt} HP${actualAmt < rawAmt ? ' (teljes HP)' : ''}${castPrefix}!`
+        : `${next.nameHu}: Körbónusz (HP+) — már teljes HP${castPrefix}.`,
+      { actorId: next.id }
+    );
   } else if (poppedBonus === 'ep_charge') {
-    const amt = Math.round(next.baseStats.maxEp * 0.3);
-    next.ep = Math.min(next.baseStats.maxEp, next.ep + amt);
-    addEffect(state, 'heal', next.coord, `+${amt} EP`, '#2563EB');
-    addLog(state, 'bonus', `${next.nameHu}: EP-töltés bónusz (+${amt})!`, { actorId: next.id });
+    const rawAmt = Math.round(next.baseStats.maxEp * 0.3);
+    const prevEp = next.ep;
+    next.ep = Math.min(next.baseStats.maxEp, next.ep + rawAmt);
+    const actualAmt = next.ep - prevEp;
+    const castPrefix = !isSBreak && next.casting ? ' (varázslás előtt)' : '';
+    addEffect(state, 'heal', next.coord, actualAmt > 0 ? `+${actualAmt} EP` : 'MAX EP', '#2563EB');
+    addLog(
+      state,
+      'bonus',
+      actualAmt > 0
+        ? `${next.nameHu}: Körbónusz (EP+) +${actualAmt} EP${castPrefix}!`
+        : `${next.nameHu}: Körbónusz (EP+) — már teljes EP${castPrefix}.`,
+      { actorId: next.id }
+    );
   } else if (poppedBonus === 'cp_boost') {
+    const prevCp = next.cp;
     next.cp = Math.min(200, next.cp + 25);
-    addEffect(state, 'bonus' as 'status', next.coord, '+25 CP', '#CA8A04');
-    addLog(state, 'bonus', `${next.nameHu}: Lelkesedés bónusz (+25 CP)!`, { actorId: next.id });
+    const actualAmt = next.cp - prevCp;
+    const castPrefix = !isSBreak && next.casting ? ' (varázslás előtt)' : '';
+    addEffect(state, 'bonus' as 'status', next.coord, actualAmt > 0 ? `+${actualAmt} CP` : 'MAX CP', '#CA8A04');
+    addLog(
+      state,
+      'bonus',
+      actualAmt > 0
+        ? `${next.nameHu}: Körbónusz (CP+) +${actualAmt} CP${castPrefix}!`
+        : `${next.nameHu}: Körbónusz (CP+) — már max CP${castPrefix}.`,
+      { actorId: next.id }
+    );
   }
 
   // Burn / hazard start-of-turn damage
@@ -259,6 +334,7 @@ export function advanceToNextTurn(state: BattleState): void {
     const dmg = Math.max(1, Math.round(next.baseStats.maxHp * 0.08));
     next.hp = Math.max(1, next.hp - dmg);
     addEffect(state, 'damage', next.coord, `-${dmg}`, '#EA580C');
+    addLog(state, 'status', `${next.nameHu}: Égés sebzés (-${dmg} HP).`, { actorId: next.id });
   }
 
   // Decrement non-skipping status counters after processing turn start
@@ -404,10 +480,16 @@ function executeSkillImpact(
           target.at += delayAT;
           delayedUnits[target.id] = delayAT;
           addEffect(state, 'delay', target.coord, `▼+${delayAT}`, '#F59E0B');
-          addLog(state, 'delay', 'Késleltetés! Az ellenfél hátrébb került.', {
-            actorId: actor.id,
-            sentenceId: 'log.delay',
-          });
+          if (target.faction === 'enemy') {
+            addLog(state, 'delay', 'Késleltetés! Az ellenfél hátrébb került.', {
+              actorId: actor.id,
+              sentenceId: 'log.delay',
+            });
+          } else {
+            addLog(state, 'delay', `Késleltetés! ${target.nameHu} hátrébb került (+${delayAT} AT).`, {
+              actorId: actor.id,
+            });
+          }
         }
       }
 
@@ -536,6 +618,9 @@ export function buildPreview(
   const skill = opts.skillId ? SKILLS[opts.skillId] : SKILLS.basic_attack;
   if (!skill || !opts.targetCoord) return null;
   if (!isTargetInRange(moveCoord, opts.targetCoord, skill)) return null;
+  if (skill.aoeShape === 'single' && !isValidSingleTarget(state.units, actor, skill, opts.targetCoord, moveCoord)) {
+    return null;
+  }
 
   const affectedTiles = getAffectedTiles(
     state.grid,
@@ -553,12 +638,22 @@ export function buildPreview(
   const impedeUnitIds: string[] = [];
 
   for (const tc of affectedTiles) {
-    const target = getUnitAt(state.units, tc);
+    const rawTarget = getUnitAt(state.units, tc);
+    const target =
+      moved && sameCoord(tc, moveCoord)
+        ? actor
+        : moved && rawTarget?.id === actor.id
+        ? undefined
+        : rawTarget;
     if (!target || !target.alive) continue;
     if (skill.targetFilter === 'enemy' && target.faction === actor.faction) continue;
     if (skill.targetFilter === 'ally' && target.faction !== actor.faction) continue;
 
     const range = computeDamageRange(state.grid, actor, target, skill, state.activeTurnBonus, sCraftMult);
+    const critChance = computeCritChance(actor, skill, state.activeTurnBonus);
+    const critMult = !range.isHeal && critChance >= 0.99 ? 1.5 : 1.0;
+    const minAmount = critMult > 1.0 ? Math.round(range.min * critMult) : range.min;
+    const maxAmount = critMult > 1.0 ? Math.round(range.max * critMult) : range.max;
     const delayAT = skill.delayPower ? computeDelayAT(target, skill.delayPower) : 0;
     const willImpede = Boolean(skill.impede && target.casting && !target.resists.impedeImmune);
     if (delayAT > 0) delayAddedByUnitId[target.id] = delayAT;
@@ -566,15 +661,28 @@ export function buildPreview(
 
     perTargetEstimates.push({
       unitId: target.id,
-      minAmount: range.min,
-      maxAmount: range.max,
+      minAmount,
+      maxAmount,
       isHeal: range.isHeal,
       hitChance: computeHitChance(state.grid, actor, target, skill),
-      critChance: computeCritChance(actor, skill, state.activeTurnBonus),
-      willKO: !range.isHeal && range.max >= target.hp,
+      critChance,
+      willKO: !range.isHeal && maxAmount >= target.hp,
       willImpede,
       delayAT,
     });
+  }
+
+  if (
+    !skill.spawnTile &&
+    perTargetEstimates.length === 0 &&
+    ((skill.targetFilter === 'enemy' &&
+      (skill.aoeShape === 'single' ||
+        skill.aoeShape === 'line' ||
+        skill.aoeShape === 'cone' ||
+        getUnitAt(state.units, opts.targetCoord)?.faction !== actor.faction)) ||
+      (skill.aoeShape === 'single' && skill.targetFilter === 'ally'))
+  ) {
+    return null;
   }
 
   const isCastArt = skill.kind === 'art' && skill.castDelay > 0 && !zeroCost;
@@ -609,11 +717,45 @@ export function commitPlayerAction(state: BattleState, preview: ActionPreview): 
   if (!actor || state.phase !== 'PLAYER_INPUT') return false;
 
   const isSkillCommand = preview.command !== 'move' && preview.command !== 'wait';
+  const zeroCost = state.activeTurnBonus === 'zero_cost';
   const preSkill = isSkillCommand ? (preview.skillId ? SKILLS[preview.skillId] : SKILLS.basic_attack) : null;
   if (isSkillCommand) {
     if (!preSkill) return false;
     const originBeforeMove = preview.stagedMoveCoord ?? actor.coord;
     if (!preview.targetCoord || !isTargetInRange(originBeforeMove, preview.targetCoord, preSkill)) {
+      return false;
+    }
+    if (
+      preSkill.aoeShape === 'single' &&
+      (preSkill.targetFilter === 'ally' || preSkill.targetFilter === 'enemy') &&
+      !isValidSingleTarget(state.units, actor, preSkill, preview.targetCoord, preview.stagedMoveCoord)
+    ) {
+      return false;
+    }
+    if (preSkill.kind !== 'item' && preSkill.targetFilter === 'enemy' && !preSkill.spawnTile) {
+      const checkTiles =
+        preSkill.aoeShape === 'single'
+          ? [preview.targetCoord]
+          : getAffectedTiles(
+              state.grid,
+              state.units,
+              originBeforeMove,
+              preview.targetCoord,
+              preSkill.aoeShape,
+              actor.faction,
+              preSkill.aoeLength
+            );
+      const hasEnemyTarget = checkTiles.some((tc) => {
+        const occ = getUnitAt(state.units, tc);
+        return Boolean(occ && occ.alive && occ.faction !== actor.faction);
+      });
+      if (!hasEnemyTarget) return false;
+    }
+    // Validate resources before moving the actor or mutating battle state
+    if (preSkill.kind === 'craft' && !zeroCost && actor.cp < preSkill.cpCost) return false;
+    if (preSkill.kind === 'art' && !zeroCost && actor.ep < preSkill.epCost) return false;
+    if (preSkill.kind === 'scraft' && actor.cp < 100) return false;
+    if (preSkill.kind === 'item' && preSkill.itemId && (state.inventory[preSkill.itemId] ?? 0) <= 0) {
       return false;
     }
   }
@@ -626,11 +768,11 @@ export function commitPlayerAction(state: BattleState, preview: ActionPreview): 
       const dmg = Math.max(1, Math.round(actor.baseStats.maxHp * 0.08));
       actor.hp = Math.max(1, actor.hp - dmg);
       addEffect(state, 'damage', actor.coord, `-${dmg}`, '#EA580C');
+      addLog(state, 'status', `${actor.nameHu}: Parázs sebzés (-${dmg} HP).`, { actorId: actor.id });
     }
   }
 
   const spd = computeEffectiveSPD(actor);
-  const zeroCost = state.activeTurnBonus === 'zero_cost';
 
   if (preview.command === 'move') {
     addLog(state, 'system', `${actor.nameHu} új pozícióba lépett.`, { actorId: actor.id });
@@ -651,13 +793,13 @@ export function commitPlayerAction(state: BattleState, preview: ActionPreview): 
     return true;
   }
 
-  const skill = preview.skillId ? SKILLS[preview.skillId] : SKILLS.basic_attack;
+  const skill = preSkill;
   if (!skill) return false;
 
-  if (skill.kind === 'craft' && !zeroCost && actor.cp < skill.cpCost) return false;
-  if (skill.kind === 'art' && !zeroCost && actor.ep < skill.epCost) return false;
-  if (skill.kind === 'scraft' && actor.cp < 100) return false;
-  if (skill.kind === 'item' && skill.itemId && (state.inventory[skill.itemId] ?? 0) <= 0) return false;
+  const effectiveAffectedTiles =
+    skill.aoeShape === 'single' && preview.targetCoord
+      ? [preview.targetCoord]
+      : preview.affectedTiles;
 
   // Spend resources
   let sCraftMult = 1.0;
@@ -686,7 +828,7 @@ export function commitPlayerAction(state: BattleState, preview: ActionPreview): 
       skillId: skill.id,
       targetCoord: preview.targetCoord ?? actor.coord,
       targetUnitId: skill.aoeShape === 'single' ? targetUnit?.id : undefined,
-      affectedTiles: preview.affectedTiles,
+      affectedTiles: effectiveAffectedTiles,
       recoveryDelay: skill.recoveryDelay,
     };
     actor.at = computeATDelay(skill.castDelay + (moved ? 5 : 0), spd);
@@ -696,7 +838,7 @@ export function commitPlayerAction(state: BattleState, preview: ActionPreview): 
     return true;
   }
 
-  executeSkillImpact(state, actor, skill, preview.affectedTiles, sCraftMult);
+  executeSkillImpact(state, actor, skill, effectiveAffectedTiles, sCraftMult);
   tickUnitStatuses(actor);
   tickTempTiles(state);
   actor.at = computeATDelay(skill.recoveryDelay, spd);

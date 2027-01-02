@@ -73,9 +73,9 @@ export function useLongPress({
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
       if (disabled || !e.isPrimary) return;
+      pointerTypeRef.current = e.pointerType;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-      pointerTypeRef.current = e.pointerType;
       triggeredRef.current = false;
       pointerIdRef.current = e.pointerId;
       startPosRef.current = { x: e.clientX, y: e.clientY };
@@ -123,7 +123,8 @@ export function useLongPress({
       if (disabled) return;
       e.preventDefault();
       e.stopPropagation();
-      if (pointerTypeRef.current === 'mouse' && !triggeredRef.current) {
+      const fromTouch = pointerTypeRef.current === 'touch' && triggeredRef.current;
+      if (!fromTouch && !triggeredRef.current) {
         cancel();
         fireInspect(e.currentTarget, false);
       }

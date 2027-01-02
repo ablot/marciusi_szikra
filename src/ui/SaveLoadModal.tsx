@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { gameStore, useGameStore } from '@/state/gameStore';
 import { loadFromSlot } from '@/state/saveManager';
 import { CreditsModal } from './CreditsModal';
+import { useEscapeToClose } from './useEscapeToClose';
 
 interface SaveLoadModalProps {
   open: boolean;
@@ -11,7 +12,11 @@ interface SaveLoadModalProps {
 export const SaveLoadModal: React.FC<SaveLoadModalProps> = ({ open, onClose }) => {
   const snap = useGameStore();
   const [showCredits, setShowCredits] = useState(false);
+  useEscapeToClose(open, onClose, showCredits);
   if (!open) return null;
+
+  const hasTopReturnToTitle =
+    snap.mode === 'combat' && snap.isPracticeBattle && snap.practiceReturnMode === 'title';
 
   const slots = [
     { key: 'auto' as const, label: 'Auto-mentés', canSave: false },
@@ -29,6 +34,34 @@ export const SaveLoadModal: React.FC<SaveLoadModalProps> = ({ open, onClose }) =
         </div>
 
         <div className="sheet-body">
+          {snap.mode === 'combat' && (
+            <button
+              type="button"
+              className="menu-btn menu-btn--primary"
+              style={{ width: '100%', minHeight: 44, fontSize: '0.9rem' }}
+              onClick={() => {
+                gameStore.retryBattle();
+                onClose();
+              }}
+            >
+              ↻ Csata újrakezdése
+            </button>
+          )}
+
+          {snap.mode === 'combat' && snap.isPracticeBattle && (
+            <button
+              type="button"
+              className="menu-btn menu-btn--secondary"
+              style={{ width: '100%', minHeight: 44, fontSize: '0.9rem' }}
+              onClick={() => {
+                gameStore.finishBattle(false);
+                onClose();
+              }}
+            >
+              {snap.practiceReturnMode === 'title' ? '↩ Vissza a főmenübe' : '↩ Vissza a városba'}
+            </button>
+          )}
+
           {slots.map((s) => {
             const data = loadFromSlot(s.key);
             return (
@@ -94,17 +127,19 @@ export const SaveLoadModal: React.FC<SaveLoadModalProps> = ({ open, onClose }) =
             >
               Licenc / Készítők
             </button>
-            <button
-              type="button"
-              className="menu-btn menu-btn--secondary"
-              style={{ flex: 1, minHeight: 42, fontSize: '0.84rem' }}
-              onClick={() => {
-                gameStore.returnToTitle();
-                onClose();
-              }}
-            >
-              Főmenü
-            </button>
+            {!hasTopReturnToTitle && (
+              <button
+                type="button"
+                className="menu-btn menu-btn--secondary"
+                style={{ flex: 1, minHeight: 42, fontSize: '0.84rem' }}
+                onClick={() => {
+                  gameStore.returnToTitle();
+                  onClose();
+                }}
+              >
+                Főmenü
+              </button>
+            )}
           </div>
         </div>
       </div>

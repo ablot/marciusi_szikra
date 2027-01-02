@@ -1,7 +1,9 @@
 import React from 'react';
+import { useLanguage } from '@/language/LanguageContext';
 import { CEFR_COLORS } from '@/language/types';
 import { useGameStore } from '@/state/gameStore';
 import { SECRET_LABELS, SIDE_QUESTS, TOTAL_SECRETS } from '@/world/quests';
+import { useEscapeToClose } from './useEscapeToClose';
 
 interface NaploModalProps {
   open: boolean;
@@ -10,6 +12,8 @@ interface NaploModalProps {
 
 export const NaploModal: React.FC<NaploModalProps> = ({ open, onClose }) => {
   const snap = useGameStore();
+  const { isOverlayOpen } = useLanguage();
+  useEscapeToClose(open, onClose, isOverlayOpen);
   if (!open) return null;
 
   const doneQuests = SIDE_QUESTS.filter((q) => q.isDone(snap.flags)).length;
@@ -24,7 +28,13 @@ export const NaploModal: React.FC<NaploModalProps> = ({ open, onClose }) => {
               Mellékküldetés: {doneQuests}/{SIDE_QUESTS.length} · Rejtett kincs: {snap.discoveredSecrets.length}/{TOTAL_SECRETS}
             </div>
           </div>
-          <button type="button" className="hud-pill-btn" onClick={onClose} aria-label="Bezárás">
+          <button
+            type="button"
+            className="hud-pill-btn"
+            style={{ minWidth: 42, minHeight: 42, fontSize: '1rem', flexShrink: 0 }}
+            onClick={onClose}
+            aria-label="Bezárás"
+          >
             ✕
           </button>
         </div>
@@ -93,7 +103,7 @@ export const NaploModal: React.FC<NaploModalProps> = ({ open, onClose }) => {
                   </div>
                   <div style={{ fontSize: '0.74rem', color: '#5C4838', marginTop: 2 }}>{q.locationHintHu}</div>
                   <div style={{ fontSize: '0.7rem', color: '#2F7282', fontWeight: 600, marginTop: 2 }}>
-                    Jutalom: {q.rewardHu}
+                    Jutalom: {q.rewardHu.replace(/\bATS\b/g, 'ATS (Tudomány)')}
                   </div>
                 </div>
               );

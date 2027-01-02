@@ -377,7 +377,11 @@
   "battleBackdrops": {
     "pest_plaza": "./assets/battle/backdrops/pest_plaza.webp",
     "danube_hajohid": "./assets/battle/backdrops/danube_hajohid.webp",
-    "buda_castle": "./assets/battle/backdrops/buda_castle.webp"
+    "buda_castle": "./assets/battle/backdrops/buda_castle.webp",
+    "title_key_art": "./assets/battle/backdrops/title_key_art.webp",
+    "landerer_press": "./assets/battle/backdrops/landerer_press.webp",
+    "nemzeti_szinhaz_epilogue": "./assets/battle/backdrops/nemzeti_szinhaz_epilogue.webp",
+    "egyetem_ter": "./assets/battle/backdrops/egyetem_ter.webp"
   },
   "battleTerrain": {
     "cobble": "./assets/battle/terrain/cobble.webp",
@@ -1030,6 +1034,7 @@
     "petofi": "./assets/portraits/petofi_sbreak.webp",
     "jokai": "./assets/portraits/jokai_sbreak.webp",
     "vasvari": "./assets/portraits/vasvari_sbreak.webp",
-    "lederer": "./assets/portraits/lederer_sbreak.webp"
+    "lederer": "./assets/portraits/lederer_sbreak.webp",
+    "roza": "./assets/portraits/roza_sbreak.webp"
   }
 }

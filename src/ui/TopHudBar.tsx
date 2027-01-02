@@ -118,6 +118,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           type="button"
           className="hud-pill-btn"
           title="Napló (Küldetések és kincsek)"
+          aria-label="Napló"
           onClick={onOpenNaplo}
         >
           📜
@@ -126,6 +127,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
           type="button"
           className="hud-pill-btn hud-pill-btn--gold"
           title="Szótár"
+          aria-label={dueFlashcardCount > 0 ? `Szótár (${dueFlashcardCount} esedékes)` : 'Szótár'}
           onClick={() => openSzotar(dueFlashcardCount > 0 ? 'flashcards' : 'saved')}
         >
           📖

@@ -83,7 +83,7 @@ describe('Hungarian 1848 Corpus Integrity', () => {
       expect(HU_CORPUS[`map.desc.${id}`]).toBeDefined();
     }
 
-    // Every warp targets an existing map and a walkable tile
+    // Every warp targets an existing map and a walkable tile, and has a return warp
     for (const map of Object.values(MAPS)) {
       for (const w of map.warps) {
         const dest = MAPS[w.targetMap];
@@ -91,6 +91,7 @@ describe('Hungarian 1848 Corpus Integrity', () => {
         const ch = dest.layout[w.targetY]?.[w.targetX];
         expect(ch).toBeDefined();
         expect(['#', 'w', 't', 'p']).not.toContain(ch);
+        expect(dest.warps.some((bw) => bw.targetMap === map.id)).toBe(true);
       }
     }
 

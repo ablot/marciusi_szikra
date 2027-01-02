@@ -427,7 +427,7 @@ export const SKILLS: Record<string, SkillDef> = {
   item_kave: {
     id: 'item_kave',
     nameId: 'item.kave.name',
-    descId: 'item.kave.name',
+    descId: 'item.kave.desc',
     nameFallback: 'Pilvax kávé',
     kind: 'item',
     itemId: 'kave',
@@ -446,7 +446,7 @@ export const SKILLS: Record<string, SkillDef> = {
   item_kotszer: {
     id: 'item_kotszer',
     nameId: 'item.kotszer.name',
-    descId: 'item.kotszer.name',
+    descId: 'item.kotszer.desc',
     nameFallback: 'Gyógyszer',
     kind: 'item',
     itemId: 'kotszer',
@@ -466,7 +466,7 @@ export const SKILLS: Record<string, SkillDef> = {
   item_gyufa: {
     id: 'item_gyufa',
     nameId: 'item.gyufa.name',
-    descId: 'item.gyufa.name',
+    descId: 'item.gyufa.desc',
     nameFallback: 'Irinyi-gyufa',
     kind: 'item',
     itemId: 'gyufa',
@@ -488,7 +488,7 @@ export const SKILLS: Record<string, SkillDef> = {
   // === Enemy Skills ===
   enemy_parancs: {
     id: 'enemy_parancs',
-    nameId: 'ui.cmd.attack',
+    nameId: 'skill.enemy_parancs.name',
     descId: 'ui.cmd.attack',
     nameFallback: 'Császári parancs',
     kind: 'art',
@@ -506,7 +506,7 @@ export const SKILLS: Record<string, SkillDef> = {
   },
   enemy_sorkordon: {
     id: 'enemy_sorkordon',
-    nameId: 'ui.cmd.attack',
+    nameId: 'skill.enemy_sorkordon.name',
     descId: 'ui.cmd.attack',
     nameFallback: 'Sorkordon',
     kind: 'craft',

@@ -10,6 +10,7 @@ export interface SaveSlotData {
   inventory: Record<string, number>;
   discoveredSecrets?: string[];
   partyBonuses?: PartyStatBonuses;
+  partyXp?: number;
   visitedMaps?: MapId[];
   mapTopologyRev?: 2;
   chapterLabel: string;

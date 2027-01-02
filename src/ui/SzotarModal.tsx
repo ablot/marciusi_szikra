@@ -3,6 +3,7 @@ import { useLanguage } from '@/language/LanguageContext';
 import { getDueFlashcards } from '@/language/learnerStorage';
 import { CEFR_COLORS, POS_LABELS } from '@/language/types';
 import type { LearnerVisualMode, MasteryLevel } from '@/language/types';
+import { useEscapeToClose } from './useEscapeToClose';
 
 const MASTERY_LABELS: Record<MasteryLevel, string> = {
   new: 'új',
@@ -16,6 +17,7 @@ export const SzotarModal: React.FC = () => {
     overlay,
     closeOverlay,
     learner,
+    dueFlashcardCount,
     gradeFlashcard,
     updateSettings,
     exportProgressJson,
@@ -28,6 +30,7 @@ export const SzotarModal: React.FC = () => {
   const [tab, setTab] = useState<'saved' | 'looked-up' | 'all' | 'flashcards'>('saved');
   const [search, setSearch] = useState('');
   const [flipped, setFlipped] = useState(false);
+  const [srsFeedback, setSrsFeedback] = useState<string | null>(null);
   const [backupText, setBackupText] = useState('');
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
 
@@ -35,11 +38,16 @@ export const SzotarModal: React.FC = () => {
     if (overlay.kind === 'szotar') {
       setTab(overlay.initialTab);
       setFlipped(false);
+      setSrsFeedback(null);
+    } else {
+      setSrsFeedback(null);
     }
   }, [overlay]);
 
   const entries = useMemo(() => Object.values(learner.entries), [learner.entries]);
   const dueCards = useMemo(() => getDueFlashcards(learner, Date.now(), 5), [learner]);
+
+  useEscapeToClose(overlay.kind === 'szotar', closeOverlay);
 
   if (overlay.kind !== 'szotar') return null;
 
@@ -77,7 +85,7 @@ export const SzotarModal: React.FC = () => {
           <div>
             <span className="sheet-title">📖 Szótár</span>
             <div style={{ fontSize: '0.68rem', color: '#D6C5A1' }}>
-              {entries.length} szó · {entries.filter((e) => e.saved).length} mentve · {dueCards.length} esedékes
+              {entries.length} szó · {entries.filter((e) => e.saved).length} mentve · {dueFlashcardCount} esedékes
             </div>
           </div>
           <button type="button" className="hud-pill-btn" onClick={() => closeOverlay()}>
@@ -90,7 +98,7 @@ export const SzotarModal: React.FC = () => {
             ['saved', 'Mentett'],
             ['looked-up', 'Keresett'],
             ['all', 'Összes'],
-            ['flashcards', `Kártyák (${dueCards.length})`],
+            ['flashcards', `Kártyák (${dueFlashcardCount})`],
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -99,6 +107,7 @@ export const SzotarModal: React.FC = () => {
               onClick={() => {
                 setTab(id);
                 setFlipped(false);
+                setSrsFeedback(null);
               }}
             >
               {label}
@@ -161,15 +170,30 @@ export const SzotarModal: React.FC = () => {
           </div>
 
           {tab === 'flashcards' ? (
-            currentCard ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {srsFeedback && (
+                <div
+                  role="status"
+                  style={{
+                    padding: '8px 11px',
+                    borderRadius: 8,
+                    background: 'rgba(67, 111, 77, 0.14)',
+                    border: '1.5px solid #436F4D',
+                    color: '#2B5334',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {srsFeedback}
+                </div>
+              )}
+              {currentCard ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div className="flashcard" onClick={() => setFlipped((f) => !f)}>
                   <div className="flashcard-word">{currentCard.lemma}</div>
                   <div style={{ fontSize: '0.74rem', color: '#5C4838' }}>
                     {POS_LABELS[currentCard.pos].hu} · {currentCard.cefr}
-                    {currentCard.surfaceFormsSeen.length > 1 && (
-                      <> · Előfordult: {currentCard.surfaceFormsSeen.join(', ')}</>
-                    )}
                   </div>
                   {speech.hasHuVoice && (
                     <button
@@ -185,18 +209,90 @@ export const SzotarModal: React.FC = () => {
                   )}
 
                   {flipped ? (
-                    <div style={{ marginTop: 8, paddingTop: 10, borderTop: '1px solid #D6C5A1', width: '100%' }}>
-                      <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#A92622' }}>
-                        {currentCard.primaryGloss}
+                    <div
+                      style={{
+                        marginTop: 8,
+                        paddingTop: 10,
+                        borderTop: '1px solid #D6C5A1',
+                        width: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                        alignItems: 'center',
+                      }}
+                    >
+                      <div>
+                        <div
+                          style={{
+                            fontSize: '0.66rem',
+                            fontWeight: 700,
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.06em',
+                            color: '#7A6754',
+                            marginBottom: 2,
+                          }}
+                        >
+                          Alapjelentés
+                        </div>
+                        <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#A92622' }}>
+                          {currentCard.primaryGloss}
+                        </div>
                       </div>
+                      {(currentCard.mastery === 'new' || currentCard.mastery === 'learning') && (
+                        <div
+                          style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            padding: '3px 9px',
+                            borderRadius: 99,
+                            background: '#FEF3C7',
+                            color: '#78350F',
+                            border: '1px solid #C89A42',
+                          }}
+                        >
+                          Lépés: {Math.min(2, currentCard.srs.streak)}/2 · 2× Tudom → ismerős (3 nap)
+                        </div>
+                      )}
+                      {currentCard.surfaceFormsSeen.length > 0 && (
+                        <div style={{ fontSize: '0.72rem', color: '#5C4838', lineHeight: 1.35 }}>
+                          <strong>Találkozott alakok:</strong>{' '}
+                          {currentCard.surfaceFormsSeen.join(', ')}
+                        </div>
+                      )}
                       {cardExample && (
-                        <div style={{ marginTop: 8, fontSize: '0.82rem', color: '#231710' }}>
-                          <em>„{cardExample.text}”</em>
-                          <div style={{ fontSize: '0.74rem', color: '#5C4838' }}>{cardExample.naturalTranslation}</div>
+                        <div
+                          style={{
+                            width: '100%',
+                            padding: '8px 10px',
+                            borderRadius: 8,
+                            background: 'rgba(234, 224, 200, 0.45)',
+                            border: '1px solid #D6C5A1',
+                            fontSize: '0.82rem',
+                            color: '#231710',
+                          }}
+                        >
+                          <div
+                            style={{
+                              fontSize: '0.64rem',
+                              fontWeight: 700,
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.05em',
+                              color: '#7A6754',
+                              marginBottom: 3,
+                            }}
+                          >
+                            Példamondat
+                          </div>
+                          <div>
+                            <em>„{cardExample.text}”</em>
+                          </div>
+                          <div style={{ fontSize: '0.74rem', color: '#5C4838', marginTop: 2 }}>
+                            {cardExample.naturalTranslation}
+                          </div>
                           <button
                             type="button"
                             className="hu-meg-btn"
-                            style={{ minHeight: 30, fontSize: '0.74rem', marginTop: 6, padding: '0 10px' }}
+                            style={{ minHeight: 32, fontSize: '0.74rem', marginTop: 6, padding: '0 12px' }}
                             onClick={(e) => {
                               e.stopPropagation();
                               const targetLemma = currentCard.lemma.toLowerCase().trim();
@@ -226,6 +322,7 @@ export const SzotarModal: React.FC = () => {
                       type="button"
                       className="grade-btn grade-btn--again"
                       onClick={() => {
+                        setSrsFeedback(null);
                         gradeFlashcard(currentCard.lemma, 'again');
                         setFlipped(false);
                       }}
@@ -236,6 +333,7 @@ export const SzotarModal: React.FC = () => {
                       type="button"
                       className="grade-btn grade-btn--hard"
                       onClick={() => {
+                        setSrsFeedback(null);
                         gradeFlashcard(currentCard.lemma, 'hard');
                         setFlipped(false);
                       }}
@@ -246,6 +344,16 @@ export const SzotarModal: React.FC = () => {
                       type="button"
                       className="grade-btn grade-btn--good"
                       onClick={() => {
+                        if (
+                          (currentCard.mastery === 'new' || currentCard.mastery === 'learning') &&
+                          currentCard.srs.streak === 0
+                        ) {
+                          setSrsFeedback(
+                            `✓ ${currentCard.lemma}: 1/2 lépés kész! Még 1× Tudom szükséges az ismerős szinthez.`
+                          );
+                        } else {
+                          setSrsFeedback(null);
+                        }
                         gradeFlashcard(currentCard.lemma, 'good');
                         setFlipped(false);
                       }}
@@ -262,7 +370,8 @@ export const SzotarModal: React.FC = () => {
                   Tartsd nyomva a szavakat a játékban, és koppints a <strong>Mentés</strong> gombra!
                 </div>
               </div>
-            )
+            )}
+            </div>
           ) : (
             <>
               <input

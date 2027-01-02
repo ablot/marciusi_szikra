@@ -48,6 +48,7 @@ function drawAtlasTile(
 
 function getFloorKey(mapId: string, x: number, y: number, variant: number): string {
   if (mapId === 'pilvax') return `wood_mahogany_${variant}`;
+  if (mapId === 'nyomda') return `wood_theater_${variant}`;
   if (mapId === 'szinhaz') {
     if (x >= 5 && x <= 8 && y >= 2 && y <= 8) return `carpet_crimson_${variant}`;
     return `wood_theater_${variant}`;
@@ -62,7 +63,13 @@ function getWallKey(mapId: string, x: number, y: number): string {
   const win = (x + y) % 3 === 1 && y < 3;
   if (mapId === 'pilvax') return win ? 'wall_pilvax_1' : 'wall_pilvax_0';
   if (mapId === 'szinhaz') return 'wall_theater';
-  if (mapId === 'buda_var') return (x % 4 === 2 && y === 0) ? 'wall_buda_bars' : 'wall_buda_0';
+  if (mapId === 'buda_var') {
+    const isCellBar =
+      (x % 4 === 2 && y === 0) ||
+      (x === 0 && (y === 4 || y === 5 || y === 6)) ||
+      (x === 8 && (y === 3 || y === 7));
+    return isCellBar ? 'wall_buda_bars' : 'wall_buda_0';
+  }
   if (mapId === 'nyomda') return win ? 'wall_nyomda_brick_1' : 'wall_nyomda_brick_0';
   if (mapId === 'muzeum') return (y <= 1 && x % 2 === 1) ? 'wall_museum_col' : (win ? 'wall_pest_cream_1' : 'wall_pest_cream_0');
   if (mapId === 'hajohid') return (y <= 1 && x % 2 === 1) ? 'wall_museum_col' : (win ? 'wall_pest_cream_1' : 'wall_pest_cream_0');
@@ -416,25 +423,27 @@ export function renderOverworld(
   }
 
   // Layer 3: Y-sorted characters (Universal LPC sprites w/ graceful procedural fallback!)
-  const entities: Array<{ y: number; draw: () => void }> = [];
+  // Nameplates and quest markers render in separate passes after sprites so
+  // the player's "Petőfi" nameplate never obscures an adjacent NPC's !/? marker.
+  const entities: Array<{
+    cx: number;
+    cy: number;
+    spriteKey: string;
+    color: string;
+    label: string;
+    isPlayer: boolean;
+    marker: boolean;
+    markerColor: 'gold' | 'cyan';
+    dir: SpriteDir;
+    walking: boolean;
+  }> = [];
   const isWalking = player.lastMoveAt ? nowMs - player.lastMoveAt < 240 : false;
 
-  const drawChar = (
-    cx: number,
-    cy: number,
-    spriteKey: string,
-    color: string,
-    label: string,
-    isPlayer: boolean,
-    marker: boolean,
-    markerColor: 'gold' | 'cyan' = 'gold',
-    dir: SpriteDir = 'S',
-    walking = false
-  ) => {
-    const px = ox + (cx + 0.5) * tileSize;
-    const py = oy + (cy + 0.5) * tileSize;
-    const feetY = oy + (cy + 0.90) * tileSize;
-    const bob = Math.sin(timeSec * 3.5 + cx) * 1.2;
+  const drawCharBody = (e: (typeof entities)[number]) => {
+    const px = ox + (e.cx + 0.5) * tileSize;
+    const py = oy + (e.cy + 0.5) * tileSize;
+    const feetY = oy + (e.cy + 0.90) * tileSize;
+    const bob = Math.sin(timeSec * 3.5 + e.cx) * 1.2;
     const r = Math.max(8, tileSize * 0.25);
 
     // Contact shadow
@@ -443,14 +452,14 @@ export function renderOverworld(
     ctx.ellipse(px, feetY - 2, r * 0.95, r * 0.36, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const sprite = assetManager.getOverworldSprite(spriteKey);
+    const sprite = assetManager.getOverworldSprite(e.spriteKey);
     if (sprite) {
-      const frame = walking ? Math.floor(timeSec * 10) % 9 : 0;
+      const frame = e.walking ? Math.floor(timeSec * 10) % 9 : 0;
       const spriteSize = tileSize * 1.18;
-      drawSprite(ctx, sprite, walking ? 'walk' : 'idle', dir, frame, px, feetY, spriteSize);
+      drawSprite(ctx, sprite, e.walking ? 'walk' : 'idle', e.dir, frame, px, feetY, spriteSize);
     } else {
       // Procedural fallback
-      ctx.fillStyle = color;
+      ctx.fillStyle = e.color;
       ctx.strokeStyle = '#1B110C';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -458,7 +467,7 @@ export function renderOverworld(
       ctx.fill();
       ctx.stroke();
 
-      if (isPlayer) {
+      if (e.isPlayer) {
         ctx.fillStyle = PALETTE.tricolorRed;
         ctx.beginPath();
         ctx.arc(px - r * 0.22, py + r * 0.15 + bob, 2.8, 0, Math.PI * 2);
@@ -480,69 +489,85 @@ export function renderOverworld(
       ctx.arc(px, py - r * 0.72 + bob, r * 0.54, Math.PI, 0);
       ctx.fill();
     }
-
-    // Crisp nameplate
-    ctx.font = `700 ${Math.max(9, Math.round(tileSize * 0.21))}px "Noto Sans", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(20, 12, 8, 0.84)';
-    const textW = ctx.measureText(label).width + 6;
-    ctx.fillRect(px - textW / 2, feetY + 1, textW, 13);
-    ctx.fillStyle = isPlayer ? PALETTE.brassBright : '#F8F3E6';
-    ctx.fillText(label, px, feetY + 11);
-
-    if (marker) {
-      const my = py - tileSize * 0.55 + Math.sin(timeSec * 5) * 2.5;
-      ctx.fillStyle = markerColor === 'cyan' ? '#38BDF8' : PALETTE.brassBright;
-      ctx.strokeStyle = '#231710';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(px, my, 7.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = markerColor === 'cyan' ? '#0C4A6E' : '#A92622';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.fillText(markerColor === 'cyan' ? '?' : '!', px, my + 4);
-    }
   };
 
   for (const npc of map.npcs) {
     if (npc.visible && !npc.visible(flags)) continue;
     entities.push({
-      y: npc.y,
-      draw: () =>
-        drawChar(
-          npc.x,
-          npc.y,
-          npc.spriteKey ?? npc.portraitId,
-          npc.color,
-          npc.nameHu.split(' ')[0],
-          false,
-          Boolean(npc.hasMarker?.(flags)),
-          npc.markerColor ?? 'gold',
-          'S',
-          false
-        ),
+      cx: npc.x,
+      cy: npc.y,
+      spriteKey: npc.spriteKey ?? npc.portraitId,
+      color: npc.color,
+      label: npc.nameHu.split(' ')[0],
+      isPlayer: false,
+      marker: Boolean(npc.hasMarker?.(flags)),
+      markerColor: npc.markerColor ?? 'gold',
+      dir: 'S',
+      walking: false,
     });
   }
   entities.push({
-    y: drawPlayerY,
-    draw: () =>
-      drawChar(
-        drawPlayerX,
-        drawPlayerY,
-        'petofi',
-        PALETTE.tricolorRed,
-        'Petőfi',
-        true,
-        false,
-        'gold',
-        player.facing ?? 'S',
-        isWalking
-      ),
+    cx: drawPlayerX,
+    cy: drawPlayerY,
+    spriteKey: 'petofi',
+    color: PALETTE.tricolorRed,
+    label: 'Petőfi',
+    isPlayer: true,
+    marker: false,
+    markerColor: 'gold',
+    dir: player.facing ?? 'S',
+    walking: isWalking,
   });
 
-  entities.sort((a, b) => a.y - b.y);
-  for (const e of entities) e.draw();
+  entities.sort((a, b) => a.cy - b.cy);
+  for (const e of entities) drawCharBody(e);
+
+  // Layer 3b: Crisp nameplates (player slightly smaller/cleaner, clear accent headroom)
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const e of entities) {
+    const px = ox + (e.cx + 0.5) * tileSize;
+    const feetY = oy + (e.cy + 0.90) * tileSize;
+    const fontSize = Math.max(8, Math.round(tileSize * (e.isPlayer ? 0.185 : 0.2)));
+    const boxH = fontSize + 5;
+    const boxY = e.isPlayer ? feetY : feetY + 1;
+    ctx.font = `700 ${fontSize}px "Noto Sans", sans-serif`;
+    const textW = ctx.measureText(e.label).width + (e.isPlayer ? 8 : 10);
+    const boxX = Math.max(2, Math.min(width - textW - 2, px - textW / 2));
+    ctx.fillStyle = e.isPlayer ? 'rgba(20, 12, 8, 0.84)' : 'rgba(20, 12, 8, 0.9)';
+    ctx.strokeStyle = e.isPlayer ? 'rgba(240, 202, 114, 0.38)' : 'rgba(248, 243, 230, 0.18)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, textW, boxH, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = e.isPlayer ? PALETTE.brassBright : '#F8F3E6';
+    ctx.fillText(e.label, boxX + textW / 2, boxY + boxH / 2 + 0.5);
+  }
+  ctx.restore();
+
+  // Layer 3c: Quest markers (! / ?) rendered on top of all nameplates
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  for (const e of entities) {
+    if (!e.marker) continue;
+    const px = ox + (e.cx + 0.5) * tileSize;
+    const py = oy + (e.cy + 0.5) * tileSize;
+    const my = py - tileSize * 0.58 + Math.sin(timeSec * 5) * 2.5;
+    ctx.fillStyle = e.markerColor === 'cyan' ? '#38BDF8' : PALETTE.brassBright;
+    ctx.strokeStyle = '#231710';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px, my, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = e.markerColor === 'cyan' ? '#0C4A6E' : '#A92622';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(e.markerColor === 'cyan' ? '?' : '!', px, my + 4);
+  }
+  ctx.restore();
 
   // Warm gas-lamp / torch / chandelier glow halos
   ctx.save();

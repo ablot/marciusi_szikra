@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { isOpeningPunct } from '@/language/builder';
 import { useLanguage } from '@/language/LanguageContext';
 import type { HuSentence, HuToken, LearnerVisualMode } from '@/language/types';
-import { useLongPress } from '@/language/useLongPress';
+import { MOVE_SLOP_PX, useLongPress, wasRecentWordInspect } from '@/language/useLongPress';
 
 export interface HuTextProps {
   sentenceId?: string;
@@ -38,6 +38,8 @@ const HuWord: React.FC<HuWordProps> = ({
 }) => {
   const { inspectToken, overlay, learner } = useLanguage();
   const [pressing, setPressing] = useState(false);
+  const tapStartRef = useRef<{ x: number; y: number } | null>(null);
+  const draggedRef = useRef(false);
 
   const isRevealed = revealedCharCount === undefined || charStart < revealedCharCount;
   const visibleLen =
@@ -79,9 +81,12 @@ const HuWord: React.FC<HuWordProps> = ({
     if (entry?.saved) underlineClass = 'hu-word--subtle';
   }
 
+  const isLogWord = interactionContext === 'scrollable-log';
+
   const classes = [
     'hu-word',
     interactionContext === 'inside-button' ? 'hu-word--button' : '',
+    isLogWord ? 'hu-word--log' : '',
     onDark ? 'hu-word--on-dark' : '',
     underlineClass,
     pressing ? 'hu-word--pressing' : '',
@@ -94,11 +99,51 @@ const HuWord: React.FC<HuWordProps> = ({
   const shownText = token.surface.slice(0, visibleLen);
   const hiddenText = token.surface.slice(visibleLen);
 
+  const logHandlers = isLogWord
+    ? {
+        onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+          if (isRevealed && e.isPrimary && (e.pointerType !== 'mouse' || e.button === 0)) {
+            tapStartRef.current = { x: e.clientX, y: e.clientY };
+            draggedRef.current = false;
+          }
+          lp.onPointerDown(e);
+        },
+        onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+          if (tapStartRef.current) {
+            const dx = e.clientX - tapStartRef.current.x;
+            const dy = e.clientY - tapStartRef.current.y;
+            if (Math.hypot(dx, dy) > MOVE_SLOP_PX) {
+              draggedRef.current = true;
+            }
+          }
+          lp.onPointerMove(e);
+        },
+        onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+          tapStartRef.current = null;
+          lp.onPointerUp(e);
+        },
+        onPointerCancel: () => {
+          tapStartRef.current = null;
+          draggedRef.current = true;
+          lp.onPointerCancel();
+        },
+        onClick: (e: React.MouseEvent<HTMLElement>) => {
+          if (!isRevealed || wasRecentWordInspect() || draggedRef.current) {
+            draggedRef.current = false;
+            return;
+          }
+          e.stopPropagation();
+          inspectToken(sentence, tokenIndex, e.currentTarget);
+        },
+      }
+    : null;
+
   return (
     <span
       className={classes}
       data-hu-token={token.id}
       {...lp}
+      {...(logHandlers ?? {})}
     >
       {shownText}
       {hiddenText && <span className="hu-invisible">{hiddenText}</span>}

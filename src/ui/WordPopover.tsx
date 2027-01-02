@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/language/LanguageContext';
 import { CEFR_COLORS, POS_LABELS } from '@/language/types';
+import { useEscapeToClose } from './useEscapeToClose';
 
 interface PosRect {
   top: number;
@@ -61,6 +62,8 @@ export const WordPopover: React.FC = () => {
       window.visualViewport?.removeEventListener('resize', update);
     };
   }, [overlay]);
+
+  useEscapeToClose(overlay.kind === 'popover', closeOverlay);
 
   if (overlay.kind !== 'popover') return null;
 
@@ -142,26 +145,19 @@ export const WordPopover: React.FC = () => {
             </div>
           </div>
 
-          <div className="hu-pop-icons">
-            {speech.hasHuVoice && (
+          {speech.hasHuVoice && (
+            <div className="hu-pop-icons">
               <button
                 type="button"
                 className="hu-icon-btn"
                 title="Kiejtés (Pronounce)"
+                aria-label="Kiejtés"
                 onClick={() => speech.speak(token.surface, 0.88)}
               >
                 🔊
               </button>
-            )}
-            <button
-              type="button"
-              className={`hu-icon-btn ${isSaved ? 'hu-icon-btn--saved' : ''}`}
-              title={isSaved ? 'Mentve' : 'Mentés a Szótárba'}
-              onClick={() => toggleSaveWord(token, sentence.id)}
-            >
-              {isSaved ? '★' : '☆'}
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="hu-pop-gloss">{token.gloss}</div>

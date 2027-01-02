@@ -1,5 +1,7 @@
 import { AUDIO_TRACKS, type ThemeId } from './themes';
 
+const MUTE_STORAGE_KEY = 'marciusi_szikra_muted_v1';
+
 class AudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -16,7 +18,27 @@ class AudioEngine {
   private activeThemePlaying: ThemeId | null = null;
 
   constructor() {
+    this.muted = this.loadMuted();
     this.attachGlobalListeners();
+  }
+
+  private loadMuted(): boolean {
+    if (typeof window === 'undefined') return false;
+    try {
+      const raw = window.localStorage.getItem(MUTE_STORAGE_KEY);
+      return raw === '1' || raw === 'true';
+    } catch {
+      return false;
+    }
+  }
+
+  private saveMuted(mute: boolean): void {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(MUTE_STORAGE_KEY, mute ? '1' : '0');
+    } catch {
+      // Ignore storage errors on restricted environments
+    }
   }
 
   private attachGlobalListeners(): void {
@@ -92,6 +114,7 @@ class AudioEngine {
 
   setMuted(mute: boolean): void {
     this.muted = mute;
+    this.saveMuted(mute);
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(mute ? 0 : 0.92, this.ctx.currentTime, 0.04);
     }

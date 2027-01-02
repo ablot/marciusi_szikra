@@ -59,14 +59,24 @@ export const MAPS: Record<string, MapDef> = {
         y: 2,
         markerColor: 'gold',
         hasMarker: (f) => !f.ch1_intro_done,
-        dialogue: () => ({
-          setFlag: 'ch1_intro_done',
-          lines: [
-            { sentenceId: 'dlg.ch1.intro_01', speaker: 'Petőfi Sándor', portraitId: 'petofi', emotion: 'confident' },
-            { sentenceId: 'dlg.ch1.intro_02', speaker: 'Szendrey Júlia', portraitId: 'julia', emotion: 'neutral' },
-            { sentenceId: 'dlg.ch1.intro_03', speaker: 'Jókai Mór', portraitId: 'jokai', emotion: 'happy' },
-          ],
-        }),
+        dialogue: (f) => {
+          if (f.ch1_intro_done) {
+            return {
+              lines: [
+                { sentenceId: 'dlg.ch1.intro_03', speaker: 'Jókai Mór', portraitId: 'jokai', emotion: 'happy' },
+              ],
+            };
+          }
+          return {
+            setFlag: 'ch1_intro_done',
+            toastHu: 'Csapat: Petőfi és Júlia · Irány az Egyetem tér!',
+            lines: [
+              { sentenceId: 'dlg.ch1.intro_01', speaker: 'Petőfi Sándor', portraitId: 'petofi', emotion: 'confident' },
+              { sentenceId: 'dlg.ch1.intro_02', speaker: 'Szendrey Júlia', portraitId: 'julia', emotion: 'neutral' },
+              { sentenceId: 'dlg.ch1.intro_03', speaker: 'Jókai Mór', portraitId: 'jokai', emotion: 'happy' },
+            ],
+          };
+        },
       },
       {
         id: 'irinyi_pilvax',
@@ -75,6 +85,7 @@ export const MAPS: Record<string, MapDef> = {
         color: '#6D28D9',
         x: 9,
         y: 2,
+        visible: (f) => !f.won_nyomda_krenn,
         markerColor: 'gold',
         hasMarker: (f) => Boolean(f.ch1_intro_done && !f.got_matchkit),
         dialogue: (f) => ({
@@ -109,6 +120,7 @@ export const MAPS: Record<string, MapDef> = {
         color: '#436F4D',
         x: 3,
         y: 4,
+        visible: (f) => !f.nemzeti_dal_heard,
         markerColor: 'cyan',
         hasMarker: (f) => Boolean(f.ch1_intro_done && !f.sq_kokarda_started),
         dialogue: () => ({
@@ -223,8 +235,8 @@ export const MAPS: Record<string, MapDef> = {
     layout: [
       '######..########',
       '#..............#',
-      '#..t..t...t....#',
-      '#..............#',
+      '#..t..t...t.....',
+      '#...............',
       '#..t........t..#',
       '................',
       '................',
@@ -353,9 +365,9 @@ export const MAPS: Record<string, MapDef> = {
         color: '#7A2034',
         x: 10,
         y: 10,
-        visible: (f) => !f.recruited_roza,
+        visible: (f) => !f.recruited_roza && !f.won_lederer_final,
         markerColor: 'cyan',
-        hasMarker: (f) => Boolean(f.got_roza_script && !f.recruited_roza),
+        hasMarker: (f) => !f.recruited_roza,
         dialogue: (f) => {
           if (f.got_roza_script) {
             return {
@@ -457,6 +469,8 @@ export const MAPS: Record<string, MapDef> = {
     warps: [
       { x: 6, y: 0, targetMap: 'pilvax', targetX: 6, targetY: 8, labelHu: 'Pilvax Kávéház' },
       { x: 7, y: 0, targetMap: 'pilvax', targetX: 7, targetY: 8, labelHu: 'Pilvax Kávéház' },
+      { x: 15, y: 2, targetMap: 'szinhaz', targetX: 6, targetY: 8, labelHu: 'Nemzeti Színház', requiresFlag: 'won_lederer_final', requiresFlagToastHu: 'Előbb szabadítsd ki Táncsics Mihályt a Budai Várban!' },
+      { x: 15, y: 3, targetMap: 'szinhaz', targetX: 7, targetY: 8, labelHu: 'Nemzeti Színház', requiresFlag: 'won_lederer_final', requiresFlagToastHu: 'Előbb szabadítsd ki Táncsics Mihályt a Budai Várban!' },
       { x: 15, y: 5, targetMap: 'nyomda', targetX: 1, targetY: 5, labelHu: 'Hatvani út — Nyomda' },
       { x: 15, y: 6, targetMap: 'nyomda', targetX: 1, targetY: 6, labelHu: 'Hatvani út — Nyomda' },
       { x: 6, y: 11, targetMap: 'egyetem', targetX: 6, targetY: 1, labelHu: 'Egyetem tér' },
@@ -499,6 +513,7 @@ export const MAPS: Record<string, MapDef> = {
         color: '#C89A42',
         x: 6,
         y: 4,
+        visible: (f) => !f.nemzeti_dal_heard,
         markerColor: 'gold',
         hasMarker: (f) => !f.won_egyetem_tutorial,
         dialogue: () => ({
@@ -586,7 +601,7 @@ export const MAPS: Record<string, MapDef> = {
         hasMarker: (f) => !f.won_egyetem_tutorial,
         dialogue: (f) =>
           f.won_egyetem_tutorial
-            ? { lines: [{ sentenceId: 'dlg.ch1.npc_pilvax_patron', speaker: 'Városi polgár', portraitId: 'citizen', emotion: 'happy' }] }
+            ? { lines: [{ sentenceId: 'exp.egyetem.censor_defeated', speaker: 'Városi polgár', portraitId: 'citizen', emotion: 'happy' }] }
             : {
                 triggerBattle: 'egyetem_tutorial',
                 lines: [{ sentenceId: 'dlg.ch1.egyetem_police', speaker: 'Császári cenzor', portraitId: 'censor', emotion: 'angry' }],
@@ -651,8 +666,8 @@ export const MAPS: Record<string, MapDef> = {
     chapterLabel: 'II. Fejezet · A nép nevében!',
     cefrBadge: 'B1',
     theme: 'pest_march',
-    isRainy: true,
-    isInterior: false,
+    isRainy: false,
+    isInterior: true,
     width: 15,
     height: 11,
     layout: [
@@ -678,15 +693,25 @@ export const MAPS: Record<string, MapDef> = {
         x: 7,
         y: 4,
         markerColor: 'gold',
-        hasMarker: (f) => !f.landerer_done,
-        dialogue: () => ({
-          setFlag: 'landerer_done',
-          lines: [
-            { sentenceId: 'dlg.ch2.enter_press', speaker: 'Petőfi Sándor', portraitId: 'petofi', emotion: 'confident' },
-            { sentenceId: 'dlg.ch2.landerer_quote', speaker: 'Landerer Lajos', portraitId: 'landerer', emotion: 'confident' },
-            { sentenceId: 'dlg.ch2.censor_blocked', speaker: 'Jókai Mór', portraitId: 'jokai', emotion: 'alarmed' },
-          ],
-        }),
+        hasMarker: (f) => Boolean(f.won_egyetem_tutorial && !f.landerer_done),
+        dialogue: (f) => {
+          if (!f.won_egyetem_tutorial) {
+            return {
+              lines: [
+                { sentenceId: 'exp.nyomda.landerer_wait', speaker: 'Landerer Lajos', portraitId: 'landerer', emotion: 'neutral' },
+              ],
+            };
+          }
+          return {
+            setFlag: 'landerer_done',
+            toastHu: f.landerer_done ? undefined : 'Jókai Mór csatlakozott a csapathoz!',
+            lines: [
+              { sentenceId: 'exp.nyomda.enter_press', speaker: 'Petőfi Sándor', portraitId: 'petofi', emotion: 'confident' },
+              { sentenceId: 'dlg.ch2.landerer_quote', speaker: 'Landerer Lajos', portraitId: 'landerer', emotion: 'confident' },
+              { sentenceId: 'dlg.ch2.censor_blocked', speaker: 'Jókai Mór', portraitId: 'jokai', emotion: 'alarmed' },
+            ],
+          };
+        },
       },
       {
         id: 'apprentice_npc',
@@ -735,12 +760,12 @@ export const MAPS: Record<string, MapDef> = {
         color: '#9B1C26',
         x: 7,
         y: 8,
-        visible: (f) => !f.won_nyomda_krenn,
+        visible: (f) => Boolean(f.won_egyetem_tutorial && f.landerer_done && !f.won_nyomda_krenn),
         markerColor: 'gold',
-        hasMarker: (f) => !f.won_nyomda_krenn,
+        hasMarker: (f) => Boolean(f.won_egyetem_tutorial && f.landerer_done && !f.won_nyomda_krenn),
         dialogue: (f) =>
           f.won_nyomda_krenn
-            ? { lines: [{ sentenceId: 'dlg.ch2.landerer_quote', speaker: 'Landerer Lajos', portraitId: 'landerer', emotion: 'happy' }] }
+            ? { lines: [{ sentenceId: 'exp.nyomda.krenn_defeated', speaker: 'Landerer Lajos', portraitId: 'landerer', emotion: 'happy' }] }
             : {
                 triggerBattle: 'nyomda_krenn',
                 lines: [{ sentenceId: 'dlg.ch2.krenn_intro', speaker: 'Hauptmann von Krenn', portraitId: 'krenn', emotion: 'angry' }],
@@ -869,16 +894,27 @@ export const MAPS: Record<string, MapDef> = {
         color: '#6D28D9',
         x: 7,
         y: 4,
+        visible: (f) => Boolean(f.won_nyomda_krenn),
         markerColor: 'gold',
-        hasMarker: (f) => !f.nemzeti_dal_heard,
-        dialogue: () => ({
-          setFlag: 'nemzeti_dal_heard',
-          lines: [
-            { sentenceId: 'dlg.ch3.nemzeti_dal', speaker: 'Petőfi Sándor', portraitId: 'petofi', emotion: 'confident' },
-            { sentenceId: 'dlg.ch3.tizenket_pont', speaker: 'Irinyi József', portraitId: 'irinyi', emotion: 'determined' },
-            { sentenceId: 'dlg.ch3.bridge_status', speaker: 'Vasvári Pál', portraitId: 'vasvari', emotion: 'confident' },
-          ],
-        }),
+        hasMarker: (f) => Boolean(f.won_nyomda_krenn && !f.nemzeti_dal_heard),
+        dialogue: (f) => {
+          if (!f.won_nyomda_krenn) {
+            return {
+              lines: [
+                { sentenceId: 'exp.muzeum.irinyi_wait', speaker: 'Irinyi József', portraitId: 'irinyi', emotion: 'neutral' },
+              ],
+            };
+          }
+          return {
+            setFlag: 'nemzeti_dal_heard',
+            toastHu: f.nemzeti_dal_heard ? undefined : 'Vasvári Pál csatlakozott a csapathoz!',
+            lines: [
+              { sentenceId: 'dlg.ch3.nemzeti_dal', speaker: 'Petőfi Sándor', portraitId: 'petofi', emotion: 'confident' },
+              { sentenceId: 'dlg.ch3.tizenket_pont', speaker: 'Irinyi József', portraitId: 'irinyi', emotion: 'determined' },
+              { sentenceId: 'dlg.ch3.bridge_status', speaker: 'Vasvári Pál', portraitId: 'vasvari', emotion: 'confident' },
+            ],
+          };
+        },
       },
     ],
     interactables: [
@@ -937,6 +973,7 @@ export const MAPS: Record<string, MapDef> = {
         color: '#436F4D',
         x: 11,
         y: 7,
+        visible: (f) => !f.ch1_intro_done,
         dialogue: () => ({
           lines: [{ sentenceId: 'dlg.ch3.bridge_relative', speaker: 'Szendrey Júlia', portraitId: 'julia', emotion: 'sad' }],
         }),
@@ -965,10 +1002,14 @@ export const MAPS: Record<string, MapDef> = {
         y: 5,
         visible: (f) => !f.won_hajohid_crossing,
         markerColor: 'gold',
-        hasMarker: (f) => !f.won_hajohid_crossing,
+        hasMarker: (f) => Boolean(f.nemzeti_dal_heard && !f.won_hajohid_crossing),
         dialogue: (f) =>
-          f.won_hajohid_crossing
-            ? { lines: [{ sentenceId: 'dlg.ch3.bridge_status', speaker: 'Vasvári Pál', portraitId: 'vasvari', emotion: 'happy' }] }
+          !f.nemzeti_dal_heard
+            ? {
+                lines: [{ sentenceId: 'exp.hajohid.bridge_closed', speaker: 'Hídi tiszt', portraitId: 'officer', emotion: 'angry' }],
+              }
+            : f.won_hajohid_crossing
+            ? { lines: [{ sentenceId: 'exp.hajohid.guard_defeated', speaker: 'Vasvári Pál', portraitId: 'vasvari', emotion: 'happy' }] }
             : {
                 triggerBattle: 'hajohid_crossing',
                 lines: [{ sentenceId: 'dlg.ch3.bridge_guard', speaker: 'Hídi tiszt', portraitId: 'officer', emotion: 'angry' }],
@@ -1048,7 +1089,7 @@ export const MAPS: Record<string, MapDef> = {
     chapterLabel: 'IV. Fejezet · Szabadság Budán',
     cefrBadge: 'B2+',
     theme: 'pest_march',
-    isRainy: true,
+    isRainy: false,
     isInterior: false,
     width: 16,
     height: 11,
@@ -1074,6 +1115,7 @@ export const MAPS: Record<string, MapDef> = {
         color: '#436F4D',
         x: 12,
         y: 3,
+        visible: (f) => !f.ch1_intro_done,
         dialogue: () => ({
           lines: [{ sentenceId: 'dlg.ch4.julia_conditional', speaker: 'Szendrey Júlia', portraitId: 'julia', emotion: 'sad' }],
         }),
@@ -1116,7 +1158,7 @@ export const MAPS: Record<string, MapDef> = {
         hasMarker: (f) => !f.won_buda_krenn_rematch,
         dialogue: (f) =>
           f.won_buda_krenn_rematch
-            ? { lines: [{ sentenceId: 'dlg.ch4.tancsics_free', speaker: 'Táncsics Mihály', portraitId: 'tancsics', emotion: 'happy' }] }
+            ? { lines: [{ sentenceId: 'exp.buda.krenn_defeated', speaker: 'Szendrey Júlia', portraitId: 'julia', emotion: 'confident' }] }
             : {
                 triggerBattle: 'buda_krenn_rematch',
                 lines: [{ sentenceId: 'dlg.ch4.krenn_rematch', speaker: 'Hauptmann von Krenn', portraitId: 'krenn', emotion: 'angry' }],
@@ -1136,7 +1178,7 @@ export const MAPS: Record<string, MapDef> = {
           if (!f.won_buda_krenn_rematch) {
             return {
               toastHu: 'Előbb Hauptmann von Krennel kell szembenézned!',
-              lines: [{ sentenceId: 'dlg.ch4.krenn_rematch', speaker: 'Ignaz Lederer tábornok', portraitId: 'lederer', emotion: 'angry' }],
+              lines: [{ sentenceId: 'dlg.ch4.lederer_pre_krenn', speaker: 'Ignaz Lederer tábornok', portraitId: 'lederer', emotion: 'angry' }],
             };
           }
           return {
@@ -1152,7 +1194,7 @@ export const MAPS: Record<string, MapDef> = {
         color: '#436F4D',
         x: 2,
         y: 5,
-        visible: (f) => Boolean(f.won_lederer_final),
+        visible: (f) => Boolean(f.won_lederer_final && !f.game_completed),
         markerColor: 'gold',
         hasMarker: (f) => Boolean(f.won_lederer_final && !f.game_completed),
         dialogue: () => ({
@@ -1194,7 +1236,7 @@ export const MAPS: Record<string, MapDef> = {
             grantPartyBonus: f.secret_buda_chest ? undefined : { startCp: 35 },
             grantItem: f.secret_buda_chest ? undefined : { id: 'kave', qty: 2 },
             toastHu: f.secret_buda_chest ? undefined : 'Rejtett láda! +35 kezdő CP',
-            lines: [{ sentenceId: 'exp.buda.locked_chest_open', speaker: 'Kinyitott láda', portraitId: 'tancsics', emotion: 'happy' }],
+            lines: [{ sentenceId: 'exp.buda.locked_chest_open', speaker: 'Kinyitott láda', portraitId: 'petofi', emotion: 'happy' }],
           };
         },
       },
@@ -1254,7 +1296,7 @@ export const MAPS: Record<string, MapDef> = {
           setFlag: 'game_completed',
           toastHu: 'Március 15. szabad! Gratulálunk!',
           lines: [
-            { sentenceId: 'dlg.ch4.tancsics_free', speaker: 'Táncsics Mihály', portraitId: 'tancsics', emotion: 'happy' },
+            { sentenceId: 'dlg.ch4.roza_curtain', speaker: 'Laborfalvi Róza', portraitId: 'roza', emotion: 'confident' },
             { sentenceId: 'dlg.ch4.szinhaz_epilogue', speaker: 'Laborfalvi Róza', portraitId: 'roza', emotion: 'happy' },
           ],
         }),
@@ -1267,7 +1309,7 @@ export const MAPS: Record<string, MapDef> = {
         x: 9,
         y: 4,
         dialogue: () => ({
-          lines: [{ sentenceId: 'dlg.ch4.tancsics_free', speaker: 'Táncsics Mihály', portraitId: 'tancsics', emotion: 'happy' }],
+          lines: [{ sentenceId: 'dlg.ch4.tancsics_theater', speaker: 'Táncsics Mihály', portraitId: 'tancsics', emotion: 'happy' }],
         }),
       },
     ],
@@ -1290,21 +1332,50 @@ export const MAPS: Record<string, MapDef> = {
     warps: [
       { x: 0, y: 4, targetMap: 'nyomda', targetX: 13, targetY: 5, labelHu: 'Hatvani út — Nyomda' },
       { x: 0, y: 5, targetMap: 'nyomda', targetX: 13, targetY: 5, labelHu: 'Hatvani út — Nyomda' },
-      { x: 6, y: 9, targetMap: 'belvaros', targetX: 7, targetY: 5, labelHu: 'Pest Belvárosa' },
-      { x: 7, y: 9, targetMap: 'belvaros', targetX: 7, targetY: 5, labelHu: 'Pest Belvárosa' },
+      { x: 6, y: 9, targetMap: 'belvaros', targetX: 14, targetY: 2, labelHu: 'Pest Belvárosa' },
+      { x: 7, y: 9, targetMap: 'belvaros', targetX: 14, targetY: 3, labelHu: 'Pest Belvárosa' },
     ],
   },
 };
 
-export function getCurrentObjective(flags: Record<string, boolean>): string {
+export function getCurrentObjective(flags: Record<string, boolean>, mapId?: string): string {
   if (!flags.ch1_intro_done) return 'Beszélj Jókaival a Pilvaxban!';
-  if (!flags.won_egyetem_tutorial) return 'Menj az Egyetem térre (Belváros → dél)!';
-  if (!flags.landerer_done) return 'Menj a Landerer-nyomdába (Belváros → kelet)!';
+  if (!flags.won_egyetem_tutorial) {
+    if (flags.vasvari_met) {
+      return mapId === 'egyetem'
+        ? 'Győzd le a cenzort az Egyetem téren!'
+        : 'Térj vissza az Egyetem térre és győzd le a cenzort!';
+    }
+    return mapId === 'egyetem'
+      ? 'Beszélj Vasvárival, majd győzd le a cenzort!'
+      : 'Menj az Egyetem térre (Belváros → dél)!';
+  }
+  if (!flags.landerer_done) {
+    return mapId === 'nyomda'
+      ? 'Beszélj Landerer Lajossal a nyomdában!'
+      : 'Menj a Landerer-nyomdába (Belváros → kelet)!';
+  }
   if (!flags.won_nyomda_krenn) return 'Szállj szembe Krenn kapitánnyal!';
-  if (!flags.nemzeti_dal_heard) return 'Menj a Múzeumkertbe (Nyomda → dél)!';
-  if (!flags.won_hajohid_crossing) return 'Kelj át nyugat felé a Dunai hajóhídon!';
+  if (!flags.nemzeti_dal_heard) {
+    return mapId === 'muzeum'
+      ? 'Beszélj Irinyi Józseffel a Múzeumkertben!'
+      : 'Menj a Múzeumkertbe (Nyomda → dél)!';
+  }
+  if (!flags.won_hajohid_crossing) {
+    if (mapId === 'hajohid') return 'Törd át a hídi őrséget nyugat felé!';
+    if (mapId === 'muzeum') return 'Kelj át a Dunai hajóhídon (Belváros → nyugat)!';
+    return 'Kelj át nyugat felé a Dunai hajóhídon!';
+  }
   if (!flags.won_buda_krenn_rematch) return 'Győzd le Krenn kapitányt a Budai Várban!';
-  if (!flags.won_lederer_final) return 'Szabadítsd ki Táncsicsot (Lederer)!';
-  if (!flags.game_completed) return 'Beszélj Laborfalvi Rózával a Nemzeti Színházban!';
+  if (!flags.won_lederer_final) {
+    return mapId === 'buda_var'
+      ? 'Szabadítsd ki Táncsicsot (Lederer tábornok)!'
+      : 'Szabadítsd ki Táncsicsot (Lederer)!';
+  }
+  if (!flags.game_completed) {
+    return mapId === 'buda_var'
+      ? 'Beszélj Táncsics Mihállyal a várban!'
+      : 'Beszélj Laborfalvi Rózával a Nemzeti Színházban!';
+  }
   return 'Szabad Pest-Buda! Fedezd fel a mellékküldetéseket!';
 }

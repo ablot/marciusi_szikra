@@ -24,7 +24,6 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
     enemies: [
       { unitDefId: 'spicli', coord: { col: 5, row: 2 } },
       { unitDefId: 'cenzor', coord: { col: 6, row: 3 } },
-      { unitDefId: 'spicli', coord: { col: 5, row: 4 } },
     ],
     introBarkId: 'bark.ch1.julia_support',
     victoryRewards: { xp: 100, items: { kave: 2, gyufa: 1 } },

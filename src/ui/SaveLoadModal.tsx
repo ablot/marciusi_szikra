@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useLanguage } from '@/language/LanguageContext';
 import { gameStore, useGameStore } from '@/state/gameStore';
-import { loadFromSlot } from '@/state/saveManager';
+import { downloadJsonFile, exportFullBackup, importFullBackup, loadFromSlot } from '@/state/saveManager';
 import { CreditsModal } from './CreditsModal';
 import { useEscapeToClose } from './useEscapeToClose';
 
@@ -12,11 +12,51 @@ interface SaveLoadModalProps {
 
 export const SaveLoadModal: React.FC<SaveLoadModalProps> = ({ open, onClose }) => {
   const snap = useGameStore();
-  const { learner, updateSettings } = useLanguage();
+  const { learner, updateSettings, importProgressJson } = useLanguage();
   const [showCredits, setShowCredits] = useState(false);
+  const [backupStatus, setBackupStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [, setSaveRev] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   useEscapeToClose(open, onClose, showCredits);
   if (!open) return null;
   const bilingual = learner.settings.uiLanguage === 'bilingual';
+
+  const handleExport = () => {
+    const json = exportFullBackup(learner);
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    downloadJsonFile(`marciusi-szikra-mentes-${dateStamp}.json`, json);
+    setBackupStatus({
+      ok: true,
+      text: bilingual ? 'Mentés letöltve! · Backup downloaded!' : 'Mentés letöltve!',
+    });
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = importFullBackup(text);
+      if (!res.ok) {
+        setBackupStatus({ ok: false, text: res.error });
+        return;
+      }
+      if (res.importedLearner) {
+        importProgressJson(JSON.stringify(res.importedLearner));
+      }
+      setSaveRev((v) => v + 1);
+      const parts: string[] = [];
+      if (res.importedSlots.length > 0) parts.push(`${res.importedSlots.length} mentés`);
+      if (res.importedLearner) parts.push('Szótár');
+      setBackupStatus({
+        ok: true,
+        text: `${bilingual ? 'Importálva · Imported' : 'Importálva'} (${parts.join(' + ')})`,
+      });
+    } catch {
+      setBackupStatus({ ok: false, text: 'A fájl beolvasása sikertelen.' });
+    }
+  };
 
   const hasTopReturnToTitle =
     snap.mode === 'combat' && snap.isPracticeBattle && snap.practiceReturnMode === 'title';
@@ -120,6 +160,58 @@ export const SaveLoadModal: React.FC<SaveLoadModalProps> = ({ open, onClose }) =
               </div>
             );
           })}
+
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+              padding: '8px 10px',
+              borderRadius: 8,
+              background: '#FFFDF8',
+              border: '1px solid #D6C5A1',
+            }}
+          >
+            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#231710' }}>
+              💾 {bilingual ? 'Biztonsági mentés · Backup (JSON)' : 'Biztonsági mentés (JSON)'}
+            </span>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className="hu-save-btn"
+                style={{ flex: 1, minHeight: 34, fontSize: '0.74rem' }}
+                onClick={handleExport}
+              >
+                ⬇ {bilingual ? 'Exportálás · Export' : 'Exportálás'}
+              </button>
+              <button
+                type="button"
+                className="hu-meg-btn"
+                style={{ flex: 1, minHeight: 34, fontSize: '0.74rem' }}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                ⬆ {bilingual ? 'Importálás · Import' : 'Importálás'}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                style={{ display: 'none' }}
+                onChange={handleImportFile}
+              />
+            </div>
+            {backupStatus && (
+              <div
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: backupStatus.ok ? '#436F4D' : '#A92622',
+                }}
+              >
+                {backupStatus.text}
+              </div>
+            )}
+          </div>
 
           <div
             style={{

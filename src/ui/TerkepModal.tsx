@@ -37,7 +37,8 @@ import { useEscapeToClose } from './useEscapeToClose';
 
 export const TerkepModal: React.FC<TerkepModalProps> = ({ open, onClose }) => {
   const snap = useGameStore();
-  const { isOverlayOpen } = useLanguage();
+  const { isOverlayOpen, learner } = useLanguage();
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
   const [selectedId, setSelectedId] = useState<MapId>(snap.mapId);
   const [region, setRegion] = useState<RegionView>('all');
 
@@ -280,19 +281,21 @@ export const TerkepModal: React.FC<TerkepModalProps> = ({ open, onClose }) => {
                 {selQuests > 0 && ` · ? ${selQuests}`}
               </span>
             </div>
-            <span
-              style={{
-                fontSize: '0.66rem',
-                fontWeight: 700,
-                padding: '2px 6px',
-                borderRadius: 4,
-                background: selCefr.bg,
-                color: selCefr.fg,
-                border: `1px solid ${selCefr.border}`,
-              }}
-            >
-              {selMap.cefrBadge}
-            </span>
+            {bilingual && (
+              <span
+                style={{
+                  fontSize: '0.66rem',
+                  fontWeight: 700,
+                  padding: '2px 6px',
+                  borderRadius: 4,
+                  background: selCefr.bg,
+                  color: selCefr.fg,
+                  border: `1px solid ${selCefr.border}`,
+                }}
+              >
+                {selMap.cefrBadge}
+              </span>
+            )}
           </div>
 
           <div className="terkep-detail-desc">
@@ -300,7 +303,9 @@ export const TerkepModal: React.FC<TerkepModalProps> = ({ open, onClose }) => {
           </div>
 
           <div className="terkep-detail-footer">
-            <span className="terkep-detail-hint">Szó hosszan / jobb klikk = fordítás</span>
+            <span className="terkep-detail-hint">
+              {bilingual ? 'Szó hosszan / jobb klikk = fordítás' : ''}
+            </span>
             <button
               type="button"
               className="hu-meg-btn"

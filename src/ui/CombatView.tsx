@@ -594,7 +594,7 @@ export const CombatView: React.FC = () => {
       gameStore.showToast(
         anyBlockedLine
           ? 'Barikád takarja a célvonalat!'
-          : 'Nincs célpont hatótávon belül — lépj közelebb!'
+          : 'Nincs célpont hatótávon belül — előbb válassz zöld mezőt (Lépés), majd támadj!'
       );
       return;
     }
@@ -739,9 +739,10 @@ export const CombatView: React.FC = () => {
               )}
               {inspectedTile && (() => {
                 const occ = getUnitAt(battle.units, inspectedTile);
+                const isIndoorPress = battle.tileset === 'nyomda';
                 const tName = {
-                  cobblestone: 'Macskakő',
-                  mud: 'Latyak (lassít, -10% kitérés)',
+                  cobblestone: isIndoorPress ? 'Kőpadló' : 'Macskakő',
+                  mud: isIndoorPress ? 'Tintatócsa (lassít, -10% kitérés)' : 'Latyak (lassít, -10% kitérés)',
                   cover: 'Fedezék (+10% kitérés, -20% távolsági)',
                   barricade: 'Barikád (akadály, -20% távolsági)',
                   hazard: 'Parázs (-8% HP)',
@@ -799,7 +800,7 @@ export const CombatView: React.FC = () => {
                           return (
                             <React.Fragment key={est.unitId}>
                               {idx > 0 && ' · '}
-                              {t?.nameHu}: {eff || sk?.nameFallback || 'BUFF'}
+                              {t?.nameHu}: {eff || sk?.nameFallback || 'ERŐSÍTÉS'}
                             </React.Fragment>
                           );
                         }
@@ -1042,10 +1043,10 @@ export const CombatView: React.FC = () => {
                     sk.kind === 'item' && sk.itemId
                       ? `×${battle.inventory[sk.itemId] ?? 0}`
                       : sk.kind === 'art'
-                      ? zeroCost ? '0 EP · Ingyen' : `${sk.epCost} EP`
+                      ? zeroCost ? '0 EP · Díjmentes' : `${sk.epCost} EP`
                       : sk.kind === 'scraft'
                       ? '100+ CP'
-                      : zeroCost ? '0 CP · Ingyen' : `${sk.cpCost} CP`;
+                      : zeroCost ? '0 CP · Díjmentes' : `${sk.cpCost} CP`;
 
                   return (
                     <button
@@ -1090,7 +1091,7 @@ export const CombatView: React.FC = () => {
                     </button>
                   );
                 })}
-                {!isDesktop && (
+                {!isDesktop && bilingual && (
                   <div
                     style={{
                       fontSize: '0.66rem',
@@ -1210,8 +1211,13 @@ export const CombatView: React.FC = () => {
                 </div>
               </div>
               <div className="combat-help-footer">
-                Kattints mezőre (lépés) vagy ellenfélre (támadás) · Billentyűk: 1–6, Enter, Esc<br />
-                Szó jobb klikk / Shift+klikk = fordítás + „Még”.
+                Kattints mezőre (lépés) vagy ellenfélre (támadás) · Billentyűk: 1–6, Enter, Esc
+                {bilingual && (
+                  <>
+                    <br />
+                    Szó jobb klikk / Shift+klikk = fordítás + „Még”.
+                  </>
+                )}
               </div>
             </>
           )}
@@ -1229,15 +1235,24 @@ export const CombatView: React.FC = () => {
       )}
 
       {showEndOverlay && (battle.phase === 'VICTORY' || battle.phase === 'DEFEAT') && (() => {
-        const rewardItems = ENCOUNTERS[battle.battleId]?.victoryRewards.items ?? {};
+        const savedSummary =
+          battle.phase === 'VICTORY' &&
+          !snap.isPracticeBattle &&
+          snap.lastVictorySummary?.battleId === battle.battleId
+            ? snap.lastVictorySummary
+            : null;
+        const rewardItems = savedSummary
+          ? savedSummary.items
+          : ENCOUNTERS[battle.battleId]?.victoryRewards.items ?? {};
         const rewardEntries = Object.entries(rewardItems).filter(([, qty]) => qty > 0);
         const alreadyWon = Boolean(snap.flags[`won_${battle.battleId}`]);
-        const xpGain =
-          battle.phase === 'VICTORY' && !snap.isPracticeBattle && !alreadyWon
-            ? ENCOUNTERS[battle.battleId]?.victoryRewards.xp ?? 0
-            : 0;
-        const oldLevel = getPartyLevel(snap.partyXp);
-        const newLevel = getPartyLevel(snap.partyXp + xpGain);
+        const xpGain = savedSummary
+          ? savedSummary.xpGain
+          : battle.phase === 'VICTORY' && !snap.isPracticeBattle && !alreadyWon
+          ? ENCOUNTERS[battle.battleId]?.victoryRewards.xp ?? 0
+          : 0;
+        const oldLevel = savedSummary ? savedSummary.oldLevel : getPartyLevel(snap.partyXp);
+        const newLevel = savedSummary ? savedSummary.newLevel : getPartyLevel(snap.partyXp + xpGain);
         const unlockLines =
           newLevel > oldLevel
             ? getLevelUnlockSummaryHu(newLevel, getRecruitedPartyIds(snap.flags))

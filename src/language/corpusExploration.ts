@@ -27,16 +27,19 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
   'exp.pilvax.reader': hu(
     'exp.pilvax.reader',
     'A1',
-    'Szia! Olvasom a régi újságot. Bécsben nagy hírek vannak!',
-    'Hi! I am reading the old newspaper. There is big news in Vienna!',
+    'Szervusz! A tegnapi bécsi újságot olvasom. Bécsben nagy hírek vannak!',
+    "Hello! I am reading yesterday's Viennese newspaper. There is big news in Vienna!",
     {
-      Olvasom: { lemma: 'olvas', pos: 'verb', gloss: 'I read (def.)', m: [['olvas', 'stem', 'read'], ['-om', 'person-agreement', '1sg def.']], conj: { type: 'definite', person: '1sg', tenseMood: 'present', triggerNote: 'Definite -om matches "a régi újságot".' } },
+      Szervusz: { lemma: 'szervusz', pos: 'interj', gloss: 'hello (warm/period)' },
+      tegnapi: { lemma: 'tegnapi', pos: 'adj', gloss: "yesterday's", m: [['tegnap', 'stem', 'yesterday'], ['-i', 'derivational', 'adj.']] },
+      bécsi: { lemma: 'bécsi', pos: 'adj', gloss: 'Viennese', m: [['Bécs', 'stem', 'Vienna'], ['-i', 'derivational', 'adj.']] },
       újságot: { lemma: 'újság', pos: 'noun', gloss: 'newspaper (acc.)', m: [['újság', 'stem', 'newspaper'], ['-ot', 'case', 'acc.']] },
+      olvasom: { lemma: 'olvas', pos: 'verb', gloss: 'I read (def.)', m: [['olvas', 'stem', 'read'], ['-om', 'person-agreement', '1sg def.']], conj: { type: 'definite', person: '1sg', tenseMood: 'present', triggerNote: 'Definite -om matches "a tegnapi bécsi újságot".' } },
       Bécsben: { lemma: 'Bécs', pos: 'noun', gloss: 'in Vienna', m: [['Bécs', 'stem', 'Vienna'], ['-ben', 'case', 'in']], harmony: ['front-unrounded', 'Front vowel é → -ben.'] },
     },
     {
       historicalNote: 'News of the March 13 revolution in Vienna reached Pest late on March 14, sparking the Pilvax meeting the next morning.',
-      grammar: [gp('g1', 'definite-conjugation', 'Definite -om with "a régi újságot"', 'A1', ['t3', 't4', 't6'], 'Because the newspaper is specific (a régi), olvas takes -om.')],
+      grammar: [gp('g1', 'definite-conjugation', 'Definite -om with "a tegnapi bécsi újságot"', 'A1', ['t3', 't6', 't7'], 'Because the newspaper is specific (a tegnapi bécsi), olvas takes -om.')],
     }
   ),
 
@@ -91,14 +94,14 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
   'exp.belvaros.kofa': hu(
     'exp.belvaros.kofa',
     'A1',
-    'Szervusz! Friss kenyér és piros szalag van a piacon. Kérsz egyet?',
-    'Hello! There is fresh bread and red ribbon at the market. Would you like one?',
+    'Szervusz! Friss kenyér és piros szalag van a piacon. Kérsz egy szalagot?',
+    'Hello! There is fresh bread and red ribbon at the market. Would you like a ribbon?',
     {
       piros: { lemma: 'piros', pos: 'adj', gloss: 'red' },
       szalag: { lemma: 'szalag', pos: 'noun', gloss: 'ribbon' },
       piacon: { lemma: 'piac', pos: 'noun', gloss: 'at the market', m: [['piac', 'stem', 'market'], ['-on', 'case', 'on/at']] },
       Kérsz: { lemma: 'kér', pos: 'verb', gloss: 'do you want? (inf.)', m: [['kér', 'stem', 'ask'], ['-sz', 'person-agreement', '2sg indef.']] },
-      egyet: { lemma: 'egy', pos: 'num', gloss: 'one (acc.)', m: [['egy', 'stem', 'one'], ['-et', 'case', 'acc.']] },
+      szalagot: { lemma: 'szalag', pos: 'noun', gloss: 'ribbon (acc.)', m: [['szalag', 'stem', 'ribbon'], ['-ot', 'case', 'acc.']] },
     },
     {
       grammar: [gp('g1', 'case-ending', 'At the Market = piacon (-on)', 'A1', ['t10'], 'Markets and squares use -on/-en/-ön ("on") rather than -ban/-ben ("in").')],
@@ -612,8 +615,8 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
   'exp.buda.locked_chest_open': hu(
     'exp.buda.locked_chest_open',
     'B2',
-    'A rézkulcs kinyitotta a ládát! A csapat rendíthetetlen lelkesedéssel indul harcba (+35 kezdő CP)!',
-    'The brass key opened the chest! Your party enters battle with unshakable spirit (+35 starting CP)!',
+    'A rézkulcs kinyitotta a ládát! A csapat rendíthetetlen lelkesedéssel indul harcba (+15 kezdő CP)!',
+    'The brass key opened the chest! Your party enters battle with unshakable spirit (+15 starting CP)!',
     {
       rézkulcs: { lemma: 'rézkulcs', pos: 'noun', gloss: 'brass key' },
       kinyitotta: { lemma: 'kinyit', pos: 'verb', gloss: 'opened (def.)' },
@@ -778,13 +781,14 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
   'map.desc.pilvax': hu(
     'map.desc.pilvax',
     'A1',
-    'A Pilvax kávéház Pest szívében van. Itt kezdődött a forradalom reggel.',
-    'The Pilvax café is in the heart of Pest. Here the revolution began in the morning.',
+    'A Pilvax kávéház Pest szívében van. Itt kezdődött a forradalom reggelén.',
+    'The Pilvax café is in the heart of Pest. Here the revolution began on that morning.',
     {
       kávéház: { lemma: 'kávéház', pos: 'noun', gloss: 'café', m: [['kávé', 'stem', 'coffee'], ['ház', 'stem', 'house']] },
       szívében: { lemma: 'szív', pos: 'noun', gloss: 'in the heart of', m: [['szív', 'stem', 'heart'], ['-é', 'possessive', 'its'], ['-ben', 'case', 'in']] },
       kezdődött: { lemma: 'kezdődik', pos: 'verb', gloss: 'began', m: [['kezd', 'stem', 'begin'], ['-őd', 'derivational', 'medial/intrans.'], ['-ött', 'tense-mood', 'past']] },
       forradalom: { lemma: 'forradalom', pos: 'noun', gloss: 'revolution' },
+      reggelén: { lemma: 'reggel', pos: 'noun', gloss: 'on the morning of', m: [['reggel', 'stem', 'morning'], ['-é', 'possessive', 'its'], ['-n', 'case', 'on']] },
     },
     {
       kind: 'sign',
@@ -893,8 +897,8 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
   'map.desc.hajohid': hu(
     'map.desc.hajohid',
     'B1',
-    'A fa hajóhíd nyugat felé vezet Budára. Délre már épül a kő Lánchíd.',
-    'The wooden pontoon bridge leads west to Buda. To the south the stone Chain Bridge is under construction.',
+    'A fa hajóhíd nyugat felé vezet Budára. Északra már épül a kő Lánchíd.',
+    'The wooden pontoon bridge leads west to Buda. To the north the stone Chain Bridge is under construction.',
     {
       hajóhíd: { lemma: 'hajóhíd', pos: 'noun', gloss: 'pontoon bridge', m: [['hajó', 'stem', 'boat'], ['híd', 'stem', 'bridge']] },
       fa: { lemma: 'fa', pos: 'noun', gloss: 'wood / wooden' },
@@ -903,7 +907,7 @@ export const CORPUS_EXPLORATION: Record<string, HuSentence> = {
       felé: { lemma: 'felé', pos: 'postp', gloss: 'toward' },
       vezet: { lemma: 'vezet', pos: 'verb', gloss: 'leads' },
       Budára: { lemma: 'Buda', pos: 'noun', gloss: 'to Buda', m: [['Budá', 'stem', 'Buda', undefined, 'final a → á'], ['-ra', 'case', 'to/onto']] },
-      Délre: { lemma: 'dél', pos: 'noun', gloss: 'to the south', m: [['dél', 'stem', 'south'], ['-re', 'case', 'to/toward']] },
+      Északra: { lemma: 'észak', pos: 'noun', gloss: 'to the north', m: [['észak', 'stem', 'north'], ['-ra', 'case', 'to/toward']] },
       épül: { lemma: 'épül', pos: 'verb', gloss: 'is being built', m: [['ép', 'stem', 'whole/build'], ['-ül', 'derivational', 'become (intrans.)']] },
       Lánchíd: { lemma: 'Lánchíd', pos: 'noun', gloss: 'Chain Bridge', m: [['lánc', 'stem', 'chain'], ['híd', 'stem', 'bridge']] },
     },

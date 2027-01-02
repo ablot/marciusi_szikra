@@ -42,7 +42,8 @@ const BAG_ITEMS: Array<{ id: 'kave' | 'kotszer' | 'gyufa'; icon: string; nameId:
 
 export const TaskaModal: React.FC<TaskaModalProps> = ({ open, onClose }) => {
   const snap = useGameStore();
-  const { isOverlayOpen } = useLanguage();
+  const { isOverlayOpen, learner } = useLanguage();
+  const bilingual = learner.settings.uiLanguage === 'bilingual';
   const [tab, setTab] = useState<'bag' | 'party'>('bag');
 
   useEffect(() => {
@@ -199,7 +200,7 @@ export const TaskaModal: React.FC<TaskaModalProps> = ({ open, onClose }) => {
                       </div>
 
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: '0.69rem', fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#2A1810' }}>
-                        <span title="Életerő (Health Points)" style={{ background: '#ECFDF5', border: '1px solid #436F4D', borderRadius: 5, padding: '1px 5px' }}>HP {hp}</span>
+                        <span title={bilingual ? 'Életerő (Health Points)' : 'Életerő'} style={{ background: '#ECFDF5', border: '1px solid #436F4D', borderRadius: 5, padding: '1px 5px' }}>HP {hp}</span>
                         <span title="Energia (szellemi képességek / gyógyítás)" style={{ background: '#EFF6FF', border: '1px solid #3A7CA5', borderRadius: 5, padding: '1px 5px' }}>EP {ep}</span>
                         <span title="Fizikai támadás" style={{ background: '#FEF2F2', border: '1px solid #B91C1C', borderRadius: 5, padding: '1px 5px' }}>ATK {atk}</span>
                         <span title="Tudomány / szónoklat és gyógyítás erő" style={{ background: '#F5F3FF', border: '1px solid #6D28D9', borderRadius: 5, padding: '1px 5px' }}>ATS (Tud.) {ats}</span>

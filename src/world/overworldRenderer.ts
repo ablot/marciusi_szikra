@@ -359,34 +359,6 @@ export function renderOverworld(
       warpGroups.set(gk, { sumX: w.x, sumY: w.y, count: 1, edge, label: shortLabel, locked });
     }
   }
-  if (warpGroups.size > 0) {
-    ctx.save();
-    ctx.font = '700 10px "Noto Sans", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    for (const g of warpGroups.values()) {
-      const arrow = g.edge === 'N' ? '↑' : g.edge === 'S' ? '↓' : g.edge === 'W' ? '←' : '→';
-      const txt = `${g.locked ? '🔒 ' : ''}${arrow} ${g.label}`;
-      const cx = ox + (g.sumX / g.count + 0.5) * tileSize;
-      const cy = oy + (g.sumY / g.count + 0.5) * tileSize;
-      const tw = ctx.measureText(txt).width + 12;
-      const th = 18;
-      const rawX = g.edge === 'W' ? cx + tileSize * 0.25 : g.edge === 'E' ? cx - tw - tileSize * 0.25 : cx - tw / 2;
-      const rawY = g.edge === 'N' ? cy + tileSize * 0.3 : g.edge === 'S' ? cy - th - tileSize * 0.3 : cy - th / 2;
-      const bx = Math.max(4, Math.min(width - tw - 4, rawX));
-      const by = Math.max(36, Math.min(height - th - 4, rawY));
-      ctx.fillStyle = g.locked ? 'rgba(42, 24, 24, 0.88)' : 'rgba(26, 16, 10, 0.88)';
-      ctx.strokeStyle = g.locked ? 'rgba(205, 42, 62, 0.72)' : 'rgba(240, 202, 114, 0.78)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(bx, by, tw, th, 99);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = g.locked ? '#FCA5A5' : '#FDE68A';
-      ctx.fillText(txt, bx + tw / 2, by + th / 2 + 0.5);
-    }
-    ctx.restore();
-  }
 
   // Decorative gas lamps along key corners
   const lampPositions: Array<[number, number]> = [
@@ -696,6 +668,36 @@ export function renderOverworld(
   ctx.restore();
 
   if (map.isRainy) weather.drawRain(ctx);
+
+  // Layer 3d: Directional exit signposts (drawn above character nameplates so Petőfi never overlaps "← Egyetem tér")
+  if (warpGroups.size > 0) {
+    ctx.save();
+    ctx.font = '700 10px "Noto Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const g of warpGroups.values()) {
+      const arrow = g.edge === 'N' ? '↑' : g.edge === 'S' ? '↓' : g.edge === 'W' ? '←' : '→';
+      const txt = `${g.locked ? '🔒 ' : ''}${arrow} ${g.label}`;
+      const cx = ox + (g.sumX / g.count + 0.5) * tileSize;
+      const cy = oy + (g.sumY / g.count + 0.5) * tileSize;
+      const tw = ctx.measureText(txt).width + 12;
+      const th = 18;
+      const rawX = g.edge === 'W' ? cx + tileSize * 0.25 : g.edge === 'E' ? cx - tw - tileSize * 0.25 : cx - tw / 2;
+      const rawY = g.edge === 'N' ? cy + tileSize * 0.3 : g.edge === 'S' ? cy - th - tileSize * 0.3 : cy - th / 2;
+      const bx = Math.max(4, Math.min(width - tw - 4, rawX));
+      const by = Math.max(36, Math.min(height - th - 4, rawY));
+      ctx.fillStyle = g.locked ? 'rgba(42, 24, 24, 0.9)' : 'rgba(26, 16, 10, 0.9)';
+      ctx.strokeStyle = g.locked ? 'rgba(205, 42, 62, 0.72)' : 'rgba(240, 202, 114, 0.78)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, tw, th, 99);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = g.locked ? '#FCA5A5' : '#FDE68A';
+      ctx.fillText(txt, bx + tw / 2, by + th / 2 + 0.5);
+    }
+    ctx.restore();
+  }
 
   // Layer 4: Unified Facing Interaction Cue (floating prompt above NPC or interactable directly ahead)
   const facingTarget = getFacingTarget(map, player.x, player.y, player.facing ?? 'S', flags);

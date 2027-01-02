@@ -308,7 +308,7 @@ export function advanceToNextTurn(state: BattleState): void {
     const prevHp = next.hp;
     next.hp = Math.min(next.baseStats.maxHp, next.hp + rawAmt);
     const actualAmt = next.hp - prevHp;
-    const castPrefix = !isSBreak && next.casting ? ' (varázslás előtt)' : '';
+    const castPrefix = !isSBreak && next.casting ? ' (előkészítés előtt)' : '';
     addEffect(state, 'heal', next.coord, actualAmt > 0 ? `+${actualAmt}` : 'MAX', '#16A34A');
     addLog(
       state,
@@ -323,7 +323,7 @@ export function advanceToNextTurn(state: BattleState): void {
     const prevEp = next.ep;
     next.ep = Math.min(next.baseStats.maxEp, next.ep + rawAmt);
     const actualAmt = next.ep - prevEp;
-    const castPrefix = !isSBreak && next.casting ? ' (varázslás előtt)' : '';
+    const castPrefix = !isSBreak && next.casting ? ' (előkészítés előtt)' : '';
     addEffect(state, 'heal', next.coord, actualAmt > 0 ? `+${actualAmt} EP` : 'MAX EP', '#2563EB');
     addLog(
       state,
@@ -337,7 +337,7 @@ export function advanceToNextTurn(state: BattleState): void {
     const prevCp = next.cp;
     next.cp = Math.min(200, next.cp + 25);
     const actualAmt = next.cp - prevCp;
-    const castPrefix = !isSBreak && next.casting ? ' (varázslás előtt)' : '';
+    const castPrefix = !isSBreak && next.casting ? ' (előkészítés előtt)' : '';
     addEffect(state, 'bonus' as 'status', next.coord, actualAmt > 0 ? `+${actualAmt} CP` : 'MAX CP', '#CA8A04');
     addLog(
       state,

@@ -43,6 +43,13 @@ export interface GameSnapshot {
   practiceReturnMode: 'title' | 'explore';
   preBattleInventory: Record<string, number> | null;
   preBattleEncounterId: string | null;
+  lastVictorySummary: {
+    battleId: string;
+    xpGain: number;
+    oldLevel: number;
+    newLevel: number;
+    items: Record<string, number>;
+  } | null;
   epilogueModalOpen: boolean;
   muted: boolean;
   tipDismissed: boolean;
@@ -83,6 +90,7 @@ const initialState: GameSnapshot = {
   practiceReturnMode: 'explore',
   preBattleInventory: null,
   preBattleEncounterId: null,
+  lastVictorySummary: null,
   epilogueModalOpen: false,
   muted: audioEngine.isMuted(),
   tipDismissed: false,
@@ -293,6 +301,7 @@ export const gameStore = {
       practiceReturnMode: 'explore',
       preBattleInventory: null,
       preBattleEncounterId: null,
+      lastVictorySummary: null,
       epilogueModalOpen: false,
     });
     autoSave();
@@ -332,6 +341,7 @@ export const gameStore = {
       practiceReturnMode: 'explore',
       preBattleInventory: null,
       preBattleEncounterId: null,
+      lastVictorySummary: null,
       epilogueModalOpen: false,
     });
   },
@@ -365,6 +375,7 @@ export const gameStore = {
       activeDialogue: null,
       preBattleInventory: invSnapshot,
       preBattleEncounterId: encounterId,
+      lastVictorySummary: null,
       isPracticeBattle: isPractice,
       practiceReturnMode: opts?.returnTo ?? (state.mode === 'title' ? 'title' : 'explore'),
     });
@@ -412,6 +423,7 @@ export const gameStore = {
       practiceReturnMode: 'explore',
       preBattleInventory: null,
       preBattleEncounterId: null,
+      lastVictorySummary: null,
       epilogueModalOpen: false,
     });
   },
@@ -664,6 +676,52 @@ export const gameStore = {
       window.clearTimeout(toastTimer);
       toastTimer = null;
     }
+
+    if (prevPhase !== 'VICTORY' && clone.phase === 'VICTORY' && !state.isPracticeBattle) {
+      const enc = ENCOUNTERS[clone.battleId];
+      const alreadyWon = Boolean(state.flags[`won_${clone.battleId}`]);
+      const nextFlags = { ...state.flags, [`won_${clone.battleId}`]: true };
+      const nextInv = { ...clone.inventory };
+      const rewardItems: Record<string, number> = {};
+      let nextBonuses = state.partyBonuses;
+      const oldLevel = getPartyLevel(state.partyXp);
+      let xpGain = 0;
+      let nextXp = state.partyXp;
+      if (enc) {
+        for (const [k, v] of Object.entries(enc.victoryRewards.items)) {
+          if (v > 0) {
+            nextInv[k] = (nextInv[k] ?? 0) + v;
+            rewardItems[k] = v;
+          }
+        }
+        if (!alreadyWon) {
+          xpGain = enc.victoryRewards.xp;
+          nextXp += xpGain;
+        }
+        if (clone.battleId === 'belvaros_spicli_csapda' && !alreadyWon) {
+          nextBonuses = mergeBonuses(nextBonuses, { atk: 4, ats: 4 });
+        }
+      }
+      const newLevel = getPartyLevel(nextXp);
+      setState({
+        battle: clone,
+        flags: nextFlags,
+        inventory: nextInv,
+        partyBonuses: nextBonuses,
+        partyXp: nextXp,
+        lastVictorySummary: {
+          battleId: clone.battleId,
+          xpGain,
+          oldLevel,
+          newLevel,
+          items: rewardItems,
+        },
+        toast: null,
+      });
+      autoSave();
+      return;
+    }
+
     setState({ battle: clone, ...(ended ? { toast: null } : {}) });
   },
 
@@ -677,6 +735,7 @@ export const gameStore = {
       setState({
         mode: returnMode,
         battle: null,
+        lastVictorySummary: null,
         isPracticeBattle: false,
         practiceReturnMode: 'explore',
         preBattleInventory: null,
@@ -685,28 +744,43 @@ export const gameStore = {
       return;
     }
 
-    const enc = ENCOUNTERS[b.battleId];
-    const nextFlags = victory ? { ...state.flags, [`won_${b.battleId}`]: true } : state.flags;
-    const nextInv = victory
-      ? { ...b.inventory }
-      : state.preBattleInventory
-      ? { ...state.preBattleInventory }
-      : { ...state.inventory };
+    const savedSummary =
+      victory && state.lastVictorySummary?.battleId === b.battleId
+        ? state.lastVictorySummary
+        : null;
+
+    let nextFlags = state.flags;
+    let nextInv = state.inventory;
     let nextBonuses = state.partyBonuses;
-    const prevLevel = getPartyLevel(state.partyXp);
+    let prevLevel = getPartyLevel(state.partyXp);
     let nextXp = state.partyXp;
-    if (victory && enc) {
-      for (const [k, v] of Object.entries(enc.victoryRewards.items)) {
-        nextInv[k] = (nextInv[k] ?? 0) + v;
+    let nextLevel = prevLevel;
+
+    if (savedSummary) {
+      prevLevel = savedSummary.oldLevel;
+      nextLevel = savedSummary.newLevel;
+    } else {
+      const enc = ENCOUNTERS[b.battleId];
+      nextFlags = victory ? { ...state.flags, [`won_${b.battleId}`]: true } : state.flags;
+      nextInv = victory
+        ? { ...b.inventory }
+        : state.preBattleInventory
+        ? { ...state.preBattleInventory }
+        : { ...state.inventory };
+      if (victory && enc) {
+        for (const [k, v] of Object.entries(enc.victoryRewards.items)) {
+          nextInv[k] = (nextInv[k] ?? 0) + v;
+        }
+        if (!state.flags[`won_${b.battleId}`]) {
+          nextXp += enc.victoryRewards.xp;
+        }
+        if (b.battleId === 'belvaros_spicli_csapda' && !state.flags[`won_${b.battleId}`]) {
+          nextBonuses = mergeBonuses(nextBonuses, { atk: 4, ats: 4 });
+        }
       }
-      if (!state.flags[`won_${b.battleId}`]) {
-        nextXp += enc.victoryRewards.xp;
-      }
-      if (b.battleId === 'belvaros_spicli_csapda') {
-        nextBonuses = mergeBonuses(nextBonuses, { atk: 4, ats: 4 });
-      }
+      nextLevel = getPartyLevel(nextXp);
     }
-    const nextLevel = getPartyLevel(nextXp);
+
     const map = MAPS[state.mapId] ?? MAPS.pilvax;
     audioEngine.setTheme(map.theme);
     setState({
@@ -720,6 +794,7 @@ export const gameStore = {
       practiceReturnMode: 'explore',
       preBattleInventory: null,
       preBattleEncounterId: null,
+      lastVictorySummary: null,
     });
     if (victory) {
       autoSave();
@@ -786,6 +861,7 @@ export const gameStore = {
       practiceReturnMode: 'explore',
       preBattleInventory: null,
       preBattleEncounterId: null,
+      lastVictorySummary: null,
       epilogueModalOpen: false,
     });
     showToast('Betöltve!');

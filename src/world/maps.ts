@@ -141,6 +141,13 @@ export const MAPS: Record<string, MapDef> = {
         markerColor: 'cyan',
         hasMarker: (f) => Boolean(f.won_egyetem_tutorial && !f.sq_spy_started),
         dialogue: (f) => {
+          if (f.won_nyomda_krenn) {
+            return {
+              lines: [
+                { sentenceId: 'exp.nyomda.krenn_defeated', speaker: 'Landerer Lajos', portraitId: 'landerer', emotion: 'happy' },
+              ],
+            };
+          }
           if (!f.won_egyetem_tutorial) {
             return {
               lines: [
@@ -393,14 +400,10 @@ export const MAPS: Record<string, MapDef> = {
         color: '#374151',
         x: 13,
         y: 9,
+        visible: (f) => !f.won_belvaros_spicli_csapda,
         markerColor: 'cyan',
         hasMarker: (f) => Boolean(f.board1 && f.board2 && f.board3 && !f.won_belvaros_spicli_csapda),
         dialogue: (f) => {
-          if (f.won_belvaros_spicli_csapda) {
-            return {
-              lines: [{ sentenceId: 'exp.belvaros.polgarasszony', speaker: 'Polgár', portraitId: 'citizen', emotion: 'happy' }],
-            };
-          }
           if (f.board1 && f.board2 && f.board3) {
             return {
               triggerBattle: 'belvaros_spicli_csapda',
@@ -408,7 +411,7 @@ export const MAPS: Record<string, MapDef> = {
             };
           }
           return {
-            lines: [{ sentenceId: 'exp.belvaros.alley_spy_locked', speaker: 'Gyanús idegen', portraitId: 'spicli', emotion: 'neutral' }],
+            lines: [{ sentenceId: 'exp.belvaros.alley_spy_locked', speaker: 'Sikátor', portraitId: 'placard', emotion: 'neutral' }],
           };
         },
       },
@@ -472,8 +475,8 @@ export const MAPS: Record<string, MapDef> = {
       { x: 7, y: 0, targetMap: 'pilvax', targetX: 7, targetY: 8, labelHu: 'Pilvax Kávéház' },
       { x: 15, y: 2, targetMap: 'szinhaz', targetX: 6, targetY: 8, labelHu: 'Nemzeti Színház', requiresFlag: 'won_lederer_final', requiresFlagToastHu: 'Előbb szabadítsd ki Táncsics Mihályt a Budai Várban!' },
       { x: 15, y: 3, targetMap: 'szinhaz', targetX: 7, targetY: 8, labelHu: 'Nemzeti Színház', requiresFlag: 'won_lederer_final', requiresFlagToastHu: 'Előbb szabadítsd ki Táncsics Mihályt a Budai Várban!' },
-      { x: 15, y: 5, targetMap: 'nyomda', targetX: 1, targetY: 5, labelHu: 'Hatvani út — Nyomda' },
-      { x: 15, y: 6, targetMap: 'nyomda', targetX: 1, targetY: 6, labelHu: 'Hatvani út — Nyomda' },
+      { x: 15, y: 5, targetMap: 'nyomda', targetX: 1, targetY: 5, labelHu: 'Hatvani utca — Nyomda' },
+      { x: 15, y: 6, targetMap: 'nyomda', targetX: 1, targetY: 6, labelHu: 'Hatvani utca — Nyomda' },
       { x: 6, y: 11, targetMap: 'egyetem', targetX: 6, targetY: 1, labelHu: 'Egyetem tér' },
       { x: 7, y: 11, targetMap: 'egyetem', targetX: 7, targetY: 1, labelHu: 'Egyetem tér' },
       { x: 0, y: 5, targetMap: 'hajohid', targetX: 14, targetY: 5, labelHu: 'Duna-part és Hajóhíd' },
@@ -697,6 +700,13 @@ export const MAPS: Record<string, MapDef> = {
         markerColor: 'gold',
         hasMarker: (f) => Boolean(f.won_egyetem_tutorial && !f.landerer_done),
         dialogue: (f) => {
+          if (f.won_nyomda_krenn) {
+            return {
+              lines: [
+                { sentenceId: 'exp.nyomda.krenn_defeated', speaker: 'Landerer Lajos', portraitId: 'landerer', emotion: 'happy' },
+              ],
+            };
+          }
           if (!f.won_egyetem_tutorial) {
             return {
               lines: [
@@ -935,8 +945,8 @@ export const MAPS: Record<string, MapDef> = {
       },
     ],
     warps: [
-      { x: 6, y: 0, targetMap: 'nyomda', targetX: 6, targetY: 9, labelHu: 'Hatvani út — Nyomda' },
-      { x: 7, y: 0, targetMap: 'nyomda', targetX: 7, targetY: 9, labelHu: 'Hatvani út — Nyomda' },
+      { x: 6, y: 0, targetMap: 'nyomda', targetX: 6, targetY: 9, labelHu: 'Hatvani utca — Nyomda' },
+      { x: 7, y: 0, targetMap: 'nyomda', targetX: 7, targetY: 9, labelHu: 'Hatvani utca — Nyomda' },
       { x: 0, y: 5, targetMap: 'egyetem', targetX: 13, targetY: 5, labelHu: 'Egyetem tér' },
       { x: 0, y: 6, targetMap: 'egyetem', targetX: 13, targetY: 6, labelHu: 'Egyetem tér' },
     ],
@@ -955,7 +965,7 @@ export const MAPS: Record<string, MapDef> = {
     height: 11,
     layout: [
       'wwwwwwwww##..###',
-      'wwwwwwwww......#',
+      'wwwpwwpww......#',
       'wwwwwwwww...t..#',
       'wwwwwwwww......#',
       'bbbbbbbbb......#',
@@ -963,7 +973,7 @@ export const MAPS: Record<string, MapDef> = {
       'bbbbbbbbb.......',
       'wwwwwwwww...t..#',
       'wwwwwwwww......#',
-      'wwwpwwpww......#',
+      'wwwwwwwww......#',
       'wwwwwwwww#######',
     ],
     spawn: { x: 13, y: 5 },
@@ -1179,7 +1189,7 @@ export const MAPS: Record<string, MapDef> = {
         dialogue: (f) => {
           if (!f.won_buda_krenn_rematch) {
             return {
-              toastHu: 'Előbb Hauptmann von Krennel kell szembenézned!',
+              toastHu: 'Előbb Hauptmann von Krenn-nel kell szembenézned!',
               lines: [{ sentenceId: 'dlg.ch4.lederer_pre_krenn', speaker: 'Ignaz Lederer tábornok', portraitId: 'lederer', emotion: 'angry' }],
             };
           }
@@ -1216,7 +1226,7 @@ export const MAPS: Record<string, MapDef> = {
         onInspect: () => ({
           setFlag: 'got_buda_key',
           toastHu: 'Rézkulcs megtalálva!',
-          lines: [{ sentenceId: 'exp.buda.key_found', speaker: 'Rézkulcs', portraitId: 'tancsics', emotion: 'happy' }],
+          lines: [{ sentenceId: 'exp.buda.key_found', speaker: 'Rézkulcs', portraitId: 'petofi', emotion: 'happy' }],
         }),
       },
       {
@@ -1245,7 +1255,7 @@ export const MAPS: Record<string, MapDef> = {
       {
         id: 'buda_poster',
         kind: 'poster',
-        labelHu: 'Buda kiáltvány',
+        labelHu: 'Budai kiáltvány',
         x: 1,
         y: 1,
         onInspect: () => ({
@@ -1332,8 +1342,8 @@ export const MAPS: Record<string, MapDef> = {
       },
     ],
     warps: [
-      { x: 0, y: 4, targetMap: 'nyomda', targetX: 13, targetY: 5, labelHu: 'Hatvani út — Nyomda' },
-      { x: 0, y: 5, targetMap: 'nyomda', targetX: 13, targetY: 5, labelHu: 'Hatvani út — Nyomda' },
+      { x: 0, y: 4, targetMap: 'nyomda', targetX: 13, targetY: 5, labelHu: 'Hatvani utca — Nyomda' },
+      { x: 0, y: 5, targetMap: 'nyomda', targetX: 13, targetY: 5, labelHu: 'Hatvani utca — Nyomda' },
       { x: 6, y: 9, targetMap: 'belvaros', targetX: 14, targetY: 2, labelHu: 'Pest Belvárosa' },
       { x: 7, y: 9, targetMap: 'belvaros', targetX: 14, targetY: 3, labelHu: 'Pest Belvárosa' },
     ],

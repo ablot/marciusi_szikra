@@ -74,7 +74,7 @@ export const HERO_PROFILES: Record<
   },
   julia: {
     fullNameHu: 'Szendrey Júlia',
-    bioHu: 'Éles eszű írónő és a forradalom stratégiája. Távolról támad, gyógyítja és védi a társakat.',
+    bioHu: 'Éles eszű írónő és a forradalom stratégája. Távolról támad, gyógyítja és védi a társakat.',
     joinHintHu: 'Kezdettől a csapat tagja (Pilvax).',
   },
   jokai: {
